@@ -18,9 +18,13 @@
 #include <QDesktopServices>
 #include <QUrl>
 
+#include <obs-frontend-api.h>
 #include "httplib.h" // same stack as server
 
 void open_weather_settings_dialog(QWidget *parent);
+
+// Use a stable dock id on platforms that support by-id API (Windows).
+static constexpr const char *DOCK_ID = "obs-weather-dock";
 
 // ---------- helpers ----------
 static QString resolve_doc_root_from_index()
@@ -191,15 +195,16 @@ void create_weather_dock()
     v->addWidget(btnSettings);
     v->addWidget(btnApply);
     v->addSpacing(6);
-    v->addWidget(kofiCard);     // keep near the bottom
-    v->addStretch(1);           // push content up a bit
+    v->addWidget(kofiCard);
+    v->addStretch(1);
     page->setLayout(v);
 
-    #if defined(HAVE_OBS_DOCK_BY_ID)
-        obs_frontend_add_dock_by_id(DOCK_ID, "Weather", page);
-    #else
-        obs_frontend_add_dock(page);
-    #endif
+    // ---- Add dock (platform-specific) ----
+#if defined(_WIN32)
+    obs_frontend_add_dock_by_id(DOCK_ID, "Weather", page);
+#else
+    obs_frontend_add_dock(page);
+#endif
 
     state.dockWidget      = page;
     state.dockTargetLabel = lblTarget;
@@ -214,7 +219,7 @@ void create_weather_dock()
     auto *statusTimer = new QTimer(page);
     QObject::connect(statusTimer, &QTimer::timeout, [statusDot, statusText]{
         const int p = weather_server_port();
-        const bool ok = health_ok_http(p, 400); // 400ms timeout
+        const bool ok = health_ok_http(p, 400);
         set_status_ui(statusDot, statusText, ok, p);
     });
     statusTimer->start(2000);
@@ -275,13 +280,24 @@ void destroy_weather_dock()
         ctx().settingsDialog->close();
         ctx().settingsDialog = nullptr;
     }
-    if (ctx().dockWidget) {
-        #if defined(HAVE_OBS_DOCK_BY_ID)
-            obs_frontend_remove_dock(DOCK_ID);
-        #else
-            obs_frontend_remove_dock(ctx().dockWidget);
-        #endif
-        ctx().dockTargetLabel = nullptr;
-        ctx().dockWidget = nullptr;
-    }
+
+    if (!ctx().dockWidget)
+        return;
+
+    // ---- Remove dock (platform-specific) ----
+#if defined(_WIN32)
+    // Windows builds expose remove by id
+    obs_frontend_remove_dock(DOCK_ID);
+#elif defined(__APPLE__)
+    // macOS builds expose remove by QWidget*
+    obs_frontend_remove_dock(ctx().dockWidget);
+#else
+    // Linux: some headers don’t expose a remove API. Clean up the widget locally.
+    ctx().dockWidget->setParent(nullptr);
+    ctx().dockWidget->hide();
+    ctx().dockWidget->deleteLater();
+#endif
+
+    ctx().dockTargetLabel = nullptr;
+    ctx().dockWidget = nullptr;
 }
