@@ -1,0 +1,147 @@
+name: Build & Release (Windows / macOS / Ubuntu)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # so we can create a release
+
+env:
+  BUILD_TYPE: Release
+  # Change this to the directory that ends up containing your built plugin files (.dll/.so/.dylib + data)
+  # For example, if you create "build" and CMake places the plugin under build/Release or build/bin, adjust below in each OS section.
+  ARTIFACT_BASENAME: obs-weather-plugin
+  # How we name the release; tweak as you like
+  VERSION: v${{ github.run_number }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-14, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ---------- OS-specific deps ----------
+      - name: Install deps (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          choco install -y cmake ninja
+          cmake --version
+          ninja --version
+
+      - name: Install deps (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew update
+          brew install cmake ninja
+          # If you need Qt or other libs:
+          # brew install qt@6
+          cmake --version
+          ninja --version
+
+      - name: Install deps (Ubuntu)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build build-essential
+          # If you need Qt6 and/or OBS dev headers, uncomment and adapt:
+          # sudo apt-get install -y qt6-base-dev qt6-base-dev-tools
+          # sudo apt-get install -y libobs-dev
+          cmake --version
+          ninja --version
+
+      # ---------- Configure & Build ----------
+      - name: Configure CMake
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
+      - name: Build
+        run: cmake --build build --config ${{ env.BUILD_TYPE }}
+
+      # ---------- Package ----------
+      # Adjust the packaging step: pick up the built plugin binary and its data folder.
+      # Examples:
+      #  Windows: build/${{ env.BUILD_TYPE }}/obs-plugins/64bit/obs-weather-plugin.dll
+      #  macOS:   build/${{ env.BUILD_TYPE }}/obs-plugins/obs-weather-plugin.so (or .dylib) + data folder
+      #  Linux:   build/${{ env.BUILD_TYPE }}/obs-plugins/obs-weather-plugin.so + data folder
+      - name: Locate and package plugin
+        shell: bash
+        run: |
+          set -euo pipefail
+          OS_TAG=$(echo "${{ matrix.os }}" | sed 's/-[0-9.]*$//')  # windows / macos / ubuntu
+          PKG_DIR="package-${OS_TAG}"
+          mkdir -p "$PKG_DIR"
+
+          # ---- COPY YOUR FILES HERE ----
+          # Update these paths to match your project’s output layout.
+          # Try a few likely locations:
+          if [[ "$OS_TAG" == "windows" ]]; then
+            # Example guesses (adjust!):
+            BIN_DIR="build/${{ env.BUILD_TYPE }}"
+            # plugin dll:
+            find "$BIN_DIR" -iname "obs-weather-plugin*.dll" -print -exec cp {} "$PKG_DIR"/ \; || true
+            # plugin data (themes, etc):
+            if [ -d "data/obs-plugins/obs-weather-plugin" ]; then
+              mkdir -p "$PKG_DIR/data/obs-plugins"
+              cp -R "data/obs-plugins/obs-weather-plugin" "$PKG_DIR/data/obs-plugins/"
+            fi
+          elif [[ "$OS_TAG" == "macos" ]]; then
+            BIN_DIR="build/${{ env.BUILD_TYPE }}"
+            find "$BIN_DIR" -iname "obs-weather-plugin*.dylib" -o -iname "obs-weather-plugin*.so" -print -exec cp {} "$PKG_DIR"/ \; || true
+            if [ -d "data/obs-plugins/obs-weather-plugin" ]; then
+              mkdir -p "$PKG_DIR/data/obs-plugins"
+              cp -R "data/obs-plugins/obs-weather-plugin" "$PKG_DIR/data/obs-plugins/"
+            fi
+          else
+            # ubuntu
+            BIN_DIR="build/${{ env.BUILD_TYPE }}"
+            find "$BIN_DIR" -iname "obs-weather-plugin*.so" -print -exec cp {} "$PKG_DIR"/ \; || true
+            if [ -d "data/obs-plugins/obs-weather-plugin" ]; then
+              mkdir -p "$PKG_DIR/data/obs-plugins"
+              cp -R "data/obs-plugins/obs-weather-plugin" "$PKG_DIR/data/obs-plugins/"
+            fi
+          fi
+
+          echo "Contents of $PKG_DIR:"
+          find "$PKG_DIR" -maxdepth 3 -type f -print
+
+          ZIP_NAME="${{ env.ARTIFACT_BASENAME }}-${OS_TAG}.zip"
+          7z a -r "$ZIP_NAME" "$PKG_DIR" >/dev/null
+          echo "ZIP_NAME=$ZIP_NAME" >> $GITHUB_ENV
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_BASENAME }}-${{ matrix.os }}
+          path: ${{ env.ZIP_NAME }}
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: ./artifacts
+
+      - name: List artifacts
+        run: find ./artifacts -type f -maxdepth 3 -print
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.VERSION }}
+          name: "${{ env.ARTIFACT_BASENAME }} ${{ env.VERSION }}"
+          draft: false
+          prerelease: false
+          files: |
+            artifacts/**/obs-weather-plugin-*.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>OBS Weather — Default Theme</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Transparent background for OBS -->
+    <meta name="theme-color" content="transparent" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="ow-wrap" role="group" aria-label="Live weather">
+      <div class="ow-left">
+        <div class="ow-temp" id="ow-temp" aria-live="polite">--°</div>
+        <div class="ow-meta">
+          <div class="ow-cond" id="ow-cond">—</div>
+          <div class="ow-city" id="ow-city">—</div>
+        </div>
+      </div>
+      <div class="ow-right">
+        <img
+          id="ow-icon"
+          class="ow-icon"
+          src=""
+          alt=""
+          width="128"
+          height="128"
+        />
+        <div class="ow-extras">
+          <span id="ow-wind" class="ow-badge">—</span>
+          <span id="ow-hum" class="ow-badge">—</span>
+        </div>
+      </div>
+    </main>
+
+    <div id="ow-error" class="ow-error" role="alert" hidden></div>
+    <script src="./script.js" defer></script>
+  </body>
+</html>
