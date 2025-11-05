@@ -36,8 +36,6 @@ The plugin will generate and update a `weather/output.json` and `output.js` file
 
 ## 🖼️ Example Overlay
 
-> _(screenshot suggestion)_ Add a simple preview image later such as `docs/screenshot-overlay.webp`.
-
 ![OBS Weather Plugin Example Overlay](docs/screenshot-overlay.webp)
 
 ---
