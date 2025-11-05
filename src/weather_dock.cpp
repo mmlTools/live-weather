@@ -284,12 +284,20 @@ void destroy_weather_dock()
         ctx().settingsDialog->close();
         ctx().settingsDialog = nullptr;
     }
+
     if (ctx().dockWidget) {
     #if defined(HAVE_OBS_DOCK_BY_ID)
-        // New API: remove by dock id
+        // New API (Win/macOS in your build): remove by dock id
         obs_frontend_remove_dock(DOCK_ID);
+    #elif defined(__linux__)
+        // Some Linux headers don’t declare obs_frontend_remove_dock(QWidget*).
+        // Fall back to detaching and deleting the widget to remove the dock.
+        QWidget *w = ctx().dockWidget;
+        w->setParent(nullptr);
+        w->hide();
+        w->deleteLater();
     #else
-        // Legacy headers: remove by widget*
+        // Legacy API: remove by widget* (where available)
         #if defined(__clang__)
         #pragma clang diagnostic push
         #pragma clang diagnostic ignored "-Wdeprecated-declarations"
@@ -299,6 +307,7 @@ void destroy_weather_dock()
         #pragma clang diagnostic pop
         #endif
     #endif
+
         ctx().dockTargetLabel = nullptr;
         ctx().dockWidget = nullptr;
     }
