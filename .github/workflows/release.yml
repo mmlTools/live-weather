@@ -219,71 +219,103 @@ jobs:
         with:
           path: ./artifacts
 
-      - name: Prepare release folder and combine zips
+      # Optional: normalize remote path parts (REMOTE_DIR + optional DOCROOT/APPDIR)
+      - name: Normalize remote dirs
+        env:
+          RAW_ROOTDIR: ${{ vars.REMOTE_DIR }} # e.g. /public_html/plugin
+          RAW_DOCROOT: ${{ vars.REMOTE_DOCROOT }} # optional
+          RAW_APPDIR: ${{ vars.REMOTE_APPDIR }} # optional
+        shell: bash
+        run: |
+          set -euo pipefail
+          norm() { s="${1:-}"; [[ -z "$s" ]] && { printf ""; return; }; case "$s" in */) printf "%s" "$s" ;; *) printf "%s/" "$s" ;; esac; }
+          ROOTDIR="$(norm "${RAW_ROOTDIR:-}")"
+          DOCROOT="$(norm "${RAW_DOCROOT:-}")"
+          APPDIR="$(norm "${RAW_APPDIR:-}")"
+          echo "REMOTE_DIR=${ROOTDIR}${DOCROOT}${APPDIR}" >> $GITHUB_ENV
+          echo "Using remote prefix: ${ROOTDIR}${DOCROOT}${APPDIR}"
+
+      - name: Prepare release folder (ONLY per-OS zips + changelog + manifest)
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "release/${{ env.VERSION }}/zips"
-          # Copy the three per-OS zips into a staging folder
+          # copy the per-OS zips into zips/
           find artifacts -type f -maxdepth 3 -name "${{ env.ARTIFACT_BASENAME }}-*.zip" -print -exec cp {} "release/${{ env.VERSION }}/zips/" \;
           ls -lah "release/${{ env.VERSION }}/zips"
 
-          # Create the top-level combined zip that contains the three OS zips
-          (cd "release/${{ env.VERSION }}/zips" && zip -r "../${{ env.ARTIFACT_BASENAME }}.zip" .)
-          ls -lah "release/${{ env.VERSION }}"
-
-      - name: Generate SHA256 for combined zip
-        shell: bash
-        run: |
-          cd "release/${{ env.VERSION }}"
-          sha256sum "${{ env.ARTIFACT_BASENAME }}.zip" | awk '{print $1}' > "${{ env.ARTIFACT_BASENAME }}.zip.sha256"
-
-      - name: Build simple changelog (this push)
-        shell: bash
-        run: |
+          # build changelog
           if [[ -n "${{ github.event.before }}" && "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]]; then
             git log --pretty=format:"- %h %s (%an)" "${{ github.event.before }}..${{ github.sha }}" > "release/${{ env.VERSION }}/CHANGELOG.txt"
           else
             git log -n 20 --pretty=format:"- %h %s (%an)" > "release/${{ env.VERSION }}/CHANGELOG.txt"
           fi
 
-      - name: Create manifest.ini
+          # create manifest.ini WITHOUT a combined zip
+          DATE_UTC="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+          ZIPS_DIR="release/${{ env.VERSION }}/zips"
+          # compute per-zip checksums & sizes
+          echo "[release]"                              >  "release/${{ env.VERSION }}/manifest.ini"
+          echo "name=${{ env.ARTIFACT_BASENAME }}"      >> "release/${{ env.VERSION }}/manifest.ini"
+          echo "version=${{ env.VERSION }}"             >> "release/${{ env.VERSION }}/manifest.ini"
+          echo "date=${DATE_UTC}"                       >> "release/${{ env.VERSION }}/manifest.ini"
+          echo                                          >> "release/${{ env.VERSION }}/manifest.ini"
+          echo "[contained]"                            >> "release/${{ env.VERSION }}/manifest.ini"
+          count=0
+          for z in "$ZIPS_DIR"/*.zip; do
+            [ -e "$z" ] || continue
+            echo "file=$(basename "$z")"                >> "release/${{ env.VERSION }}/manifest.ini"
+            count=$((count+1))
+          done
+          echo                                          >> "release/${{ env.VERSION }}/manifest.ini"
+          echo "[checksums]"                            >> "release/${{ env.VERSION }}/manifest.ini"
+          for z in "$ZIPS_DIR"/*.zip; do
+            [ -e "$z" ] || continue
+            sha256sum "$z" | awk '{print FILENAME"="$1}' FILENAME="$(basename "$z")" >> "release/${{ env.VERSION }}/manifest.ini"
+          done
+          echo                                          >> "release/${{ env.VERSION }}/manifest.ini"
+          echo "[filesizes]"                            >> "release/${{ env.VERSION }}/manifest.ini"
+          for z in "$ZIPS_DIR"/*.zip; do
+            [ -e "$z" ] || continue
+            sz=$(stat -c%s "$z")
+            echo "$(basename "$z")=$sz"                 >> "release/${{ env.VERSION }}/manifest.ini"
+          done
+          echo                                          >> "release/${{ env.VERSION }}/manifest.ini"
+          echo "[changelog]"                            >> "release/${{ env.VERSION }}/manifest.ini"
+          sed 's/^/item=/' "release/${{ env.VERSION }}/CHANGELOG.txt" >> "release/${{ env.VERSION }}/manifest.ini"
+
+          echo "---- manifest.ini ----"
+          cat "release/${{ env.VERSION }}/manifest.ini"
+
+      - name: Upload via cURL (no extra files)
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASS: ${{ secrets.FTP_PASS }}
+          FTP_SCHEME: ${{ vars.FTP_SCHEME || 'ftp' }}
         shell: bash
         run: |
           set -euo pipefail
-          DATE_UTC="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
-          ZIP_PATH="release/${{ env.VERSION }}/${{ env.ARTIFACT_BASENAME }}.zip"
-          ZIP_SIZE=$(stat -c%s "$ZIP_PATH")
-          ZIP_SHA256=$(cat "${ZIP_PATH}.sha256")
-          {
-            echo "[release]"
-            echo "name=${{ env.ARTIFACT_BASENAME }}"
-            echo "version=${{ env.VERSION }}"
-            echo "date=${DATE_UTC}"
-            echo
-            echo "[files]"
-            echo "archive=$(basename "$ZIP_PATH")"
-            echo "filesize=${ZIP_SIZE}"
-            echo "sha256=${ZIP_SHA256}"
-            echo
-            echo "[contained]"
-            # List the three per-OS zips included inside the combined zip
-            find "release/${{ env.VERSION }}/zips" -maxdepth 1 -type f -name "*.zip" -printf "file=%f\n" | sort
-            echo
-            echo "[changelog]"
-            sed 's/^/item=/' "release/${{ env.VERSION }}/CHANGELOG.txt"
-          } > "release/${{ env.VERSION }}/manifest.ini"
+          BASE_REMOTE="${REMOTE_DIR}/${{ env.VERSION }}"
+          LOCAL_DIR="release/${{ env.VERSION }}"
+          echo "Uploading to ${FTP_SCHEME}://${FTP_HOST}/${BASE_REMOTE}"
 
-          echo "Manifest generated:"
-          cat "release/${{ env.VERSION }}/manifest.ini"
+          # ensure remote zips/ exists and upload per-OS zips
+          for z in "${LOCAL_DIR}/zips/"*.zip; do
+            [ -e "$z" ] || continue
+            remote="${BASE_REMOTE}/zips/$(basename "$z")"
+            echo "-> $(basename "$z")"
+            curl --fail --ftp-create-dirs \
+                 --user "${FTP_USER}:${FTP_PASS}" \
+                 --upload-file "$z" \
+                 "${FTP_SCHEME}://${FTP_HOST}/${remote}"
+          done
 
-      - name: Upload to FTP ${{ vars.REMOTE_DIR }}${{ env.VERSION }}/
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.6
-        with:
-          server: ${{ secrets.FTP_HOST }}
-          username: ${{ secrets.FTP_USER }}
-          password: ${{ secrets.FTP_PASS }}
-          protocol: ftp
-          local-dir: release/${{ env.VERSION }}/
-          server-dir: ${{ vars.REMOTE_DIR }}${{ env.VERSION }}/
-          dangerous-clean-slate: false
+          # upload manifest.ini and CHANGELOG.txt
+          for f in "manifest.ini" "CHANGELOG.txt"; do
+            echo "-> $f"
+            curl --fail --ftp-create-dirs \
+                 --user "${FTP_USER}:${FTP_PASS}" \
+                 --upload-file "${LOCAL_DIR}/${f}" \
+                 "${FTP_SCHEME}://${FTP_HOST}/${BASE_REMOTE}/${f}"
+          done
