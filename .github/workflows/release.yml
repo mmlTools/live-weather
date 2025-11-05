@@ -134,18 +134,14 @@ jobs:
           PKG_DIR="package-${OS_TAG}"
           mkdir -p "$PKG_DIR"
 
-          # Copy plugin binary (wider patterns; handle 'lib' prefix + macOS Release dir)
+          # Copy plugin binary
           if [[ "$OS_TAG" == "windows" ]]; then
             find build -type f \( -iname "*obs-weather-plugin*.dll" -o -iname "*obs-weather-plugin*.pdb" \) \
               -print -exec cp {} "$PKG_DIR"/ \; || true
-
           elif [[ "$OS_TAG" == "macos" ]]; then
-            # Xcode usually outputs to build/Release; still search entire tree
             find build -type f \( -iname "*obs-weather-plugin*.dylib" -o -iname "*obs-weather-plugin*.so" \) \
               -print -exec cp {} "$PKG_DIR"/ \; || true
-
-          else  # ubuntu
-            # Ninja/Makefiles on Linux typically produce libobs-weather-plugin.so in build/
+          else
             find build -type f -iname "*obs-weather-plugin*.so" \
               -print -exec cp {} "$PKG_DIR"/ \; || true
           fi
@@ -159,10 +155,8 @@ jobs:
           echo "Contents of $PKG_DIR:"
           find "$PKG_DIR" -maxdepth 4 -type f -print || true
 
-          # Guard: fail early if nothing got copied so you notice immediately
           if ! find "$PKG_DIR" -type f | grep -q .; then
             echo "ERROR: No plugin files copied for $OS_TAG" >&2
-            echo "Build tree (top-level) for debugging:" >&2
             find build -maxdepth 3 -type f -print >&2 || true
             exit 1
           fi
@@ -205,3 +199,110 @@ jobs:
             artifacts/**/obs-weather-plugin-*.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # ---------------------
+  # NEW: Combine 3 zips -> one, make manifest.ini, upload to FTP /{REMOTE_DIR}/{VERSION}/
+  # ---------------------
+  package-and-upload:
+    needs: build
+    environment: Production
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout (for changelog)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: ./artifacts
+
+      - name: Normalize remote dirs
+        env:
+          RAW_ROOTDIR: ${{ vars.REMOTE_DIR }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          norm() { s="${1:-}"; [[ -z "$s" ]] && { printf ""; return; }; case "$s" in */) printf "%s" "$s" ;; *) printf "%s/" "$s" ;; esac; }
+
+          ROOTDIR="$(norm "${RAW_ROOTDIR:-}")"
+          DOCROOT="$(norm "${RAW_DOCROOT:-}")"
+          APPDIR="$(norm "${RAW_APPDIR:-}")"
+
+          echo "ROOTDIR=$ROOTDIR"   >> $GITHUB_ENV
+          echo "DOCROOT=$DOCROOT"   >> $GITHUB_ENV
+          echo "APPDIR=$APPDIR"     >> $GITHUB_ENV
+          echo "REMOTE_DIR=${ROOTDIR}${DOCROOT}${APPDIR}" >> $GITHUB_ENV
+
+          echo "Computed remote path prefix: ${ROOTDIR}${DOCROOT}${APPDIR}"
+
+      - name: Prepare release folder and combine zips
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "release/${{ env.VERSION }}/zips"
+          # Copy the three per-OS zips into a staging folder
+          find artifacts -type f -maxdepth 3 -name "${{ env.ARTIFACT_BASENAME }}-*.zip" -print -exec cp {} "release/${{ env.VERSION }}/zips/" \;
+          ls -lah "release/${{ env.VERSION }}/zips"
+
+          # Create the top-level combined zip that contains the three OS zips
+          (cd "release/${{ env.VERSION }}/zips" && zip -r "../${{ env.ARTIFACT_BASENAME }}.zip" .)
+          ls -lah "release/${{ env.VERSION }}"
+
+      - name: Generate SHA256 for combined zip
+        shell: bash
+        run: |
+          cd "release/${{ env.VERSION }}"
+          sha256sum "${{ env.ARTIFACT_BASENAME }}.zip" | awk '{print $1}' > "${{ env.ARTIFACT_BASENAME }}.zip.sha256"
+
+      - name: Build simple changelog (this push)
+        shell: bash
+        run: |
+          if [[ -n "${{ github.event.before }}" && "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]]; then
+            git log --pretty=format:"- %h %s (%an)" "${{ github.event.before }}..${{ github.sha }}" > "release/${{ env.VERSION }}/CHANGELOG.txt"
+          else
+            git log -n 20 --pretty=format:"- %h %s (%an)" > "release/${{ env.VERSION }}/CHANGELOG.txt"
+          fi
+
+      - name: Create manifest.ini
+        shell: bash
+        run: |
+          set -euo pipefail
+          DATE_UTC="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+          ZIP_PATH="release/${{ env.VERSION }}/${{ env.ARTIFACT_BASENAME }}.zip"
+          ZIP_SIZE=$(stat -c%s "$ZIP_PATH")
+          ZIP_SHA256=$(cat "${ZIP_PATH}.sha256")
+          {
+            echo "[release]"
+            echo "name=${{ env.ARTIFACT_BASENAME }}"
+            echo "version=${{ env.VERSION }}"
+            echo "date=${DATE_UTC}"
+            echo
+            echo "[files]"
+            echo "archive=$(basename "$ZIP_PATH")"
+            echo "filesize=${ZIP_SIZE}"
+            echo "sha256=${ZIP_SHA256}"
+            echo
+            echo "[contained]"
+            # List the three per-OS zips included inside the combined zip
+            find "release/${{ env.VERSION }}/zips" -maxdepth 1 -type f -name "*.zip" -printf "file=%f\n" | sort
+            echo
+            echo "[changelog]"
+            sed 's/^/item=/' "release/${{ env.VERSION }}/CHANGELOG.txt"
+          } > "release/${{ env.VERSION }}/manifest.ini"
+
+          echo "Manifest generated:"
+          cat "release/${{ env.VERSION }}/manifest.ini"
+
+      - name: Upload to FTP ${{ env.REMOTE_DIR }}${{ env.VERSION }}/
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.6
+        with:
+          server: ${{ secrets.FTP_HOST }}
+          username: ${{ secrets.FTP_USER }}
+          password: ${{ secrets.FTP_PASS }}
+          protocol: ftp
+          local-dir: release/${{ env.VERSION }}/
+          server-dir: ${{ env.REMOTE_DIR }}${{ env.VERSION }}/
+          dangerous-clean-slate: false
