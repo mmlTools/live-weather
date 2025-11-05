@@ -6,14 +6,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # so we can create a release
+  contents: write
 
 env:
   BUILD_TYPE: Release
-  # Change this to the directory that ends up containing your built plugin files (.dll/.so/.dylib + data)
-  # For example, if you create "build" and CMake places the plugin under build/Release or build/bin, adjust below in each OS section.
   ARTIFACT_BASENAME: obs-weather-plugin
-  # How we name the release; tweak as you like
   VERSION: v${{ github.run_number }}
 
 jobs:
@@ -28,49 +25,88 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # ---------- OS-specific deps ----------
-      - name: Install deps (Windows)
+      # --------------------- WINDOWS ---------------------
+      - name: Set up MSVC (Windows)
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Install CMake (Windows)
+        if: runner.os == 'Windows'
+        run: choco install -y cmake --installargs '"ADD_CMAKE_TO_PATH=System"'
+
+      - name: Show tool versions (Windows)
         if: runner.os == 'Windows'
         run: |
-          choco install -y cmake ninja
           cmake --version
-          ninja --version
+          cl 2>&1 || ver
 
+      - name: Configure (Windows, Visual Studio generator)
+        if: runner.os == 'Windows'
+        run: |
+          cmake -S . -B build ^
+            -G "Visual Studio 17 2022" -A x64 ^
+            -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
+        shell: cmd
+
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        run: cmake --build build --config ${{ env.BUILD_TYPE }}
+
+      # --------------------- macOS ---------------------
       - name: Install deps (macOS)
         if: runner.os == 'macOS'
         run: |
           brew update
-          brew install cmake ninja
-          # If you need Qt or other libs:
-          # brew install qt@6
+          brew install cmake qt@6
+          echo "CMAKE_PREFIX_PATH=$(brew --prefix qt@6)" >> $GITHUB_ENV
           cmake --version
-          ninja --version
+          xcodebuild -version
 
+      - name: Configure (macOS, Xcode generator)
+        if: runner.os == 'macOS'
+        run: |
+          cmake -S . -B build -G Xcode \
+            -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} \
+            -DCMAKE_PREFIX_PATH="${{ env.CMAKE_PREFIX_PATH }}"
+          # If you need to force arch, uncomment:
+          #  -DCMAKE_OSX_ARCHITECTURES=arm64
+
+      - name: Build (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          cmake --build build --config ${{ env.BUILD_TYPE }}
+
+      # --------------------- Ubuntu ---------------------
       - name: Install deps (Ubuntu)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build build-essential
-          # If you need Qt6 and/or OBS dev headers, uncomment and adapt:
-          # sudo apt-get install -y qt6-base-dev qt6-base-dev-tools
-          # sudo apt-get install -y libobs-dev
+          sudo apt-get install -y software-properties-common
+          sudo add-apt-repository -y ppa:obsproject/obs-studio
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build build-essential pkg-config
+          sudo apt-get install -y libobs-dev qt6-base-dev qt6-base-dev-tools
+          # Point CMake at the LibObs package config (helps find_package(LibObs))
+          if [ -f /usr/lib/x86_64-linux-gnu/cmake/LibObs/LibObsConfig.cmake ]; then
+            echo "LibObs_DIR=/usr/lib/x86_64-linux-gnu/cmake/LibObs" >> $GITHUB_ENV
+          fi
           cmake --version
-          ninja --version
 
-      # ---------- Configure & Build ----------
-      - name: Configure CMake
+      - name: Configure (Ubuntu, Ninja)
+        if: runner.os == 'Linux'
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
-      - name: Build
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} \
+            -DLibObs_DIR=${{ env.LibObs_DIR }}
+
+      - name: Build (Ubuntu)
+        if: runner.os == 'Linux'
         run: cmake --build build --config ${{ env.BUILD_TYPE }}
 
-      # ---------- Package ----------
-      # Adjust the packaging step: pick up the built plugin binary and its data folder.
-      # Examples:
-      #  Windows: build/${{ env.BUILD_TYPE }}/obs-plugins/64bit/obs-weather-plugin.dll
-      #  macOS:   build/${{ env.BUILD_TYPE }}/obs-plugins/obs-weather-plugin.so (or .dylib) + data folder
-      #  Linux:   build/${{ env.BUILD_TYPE }}/obs-plugins/obs-weather-plugin.so + data folder
-      - name: Locate and package plugin
+      # --------------------- Package per-OS ---------------------
+      - name: Package artifact
         shell: bash
         run: |
           set -euo pipefail
@@ -78,41 +114,35 @@ jobs:
           PKG_DIR="package-${OS_TAG}"
           mkdir -p "$PKG_DIR"
 
-          # ---- COPY YOUR FILES HERE ----
-          # Update these paths to match your project’s output layout.
-          # Try a few likely locations:
+          # Copy the plugin binary and data folder.
+          # Adjust these globs if your output layout differs.
           if [[ "$OS_TAG" == "windows" ]]; then
-            # Example guesses (adjust!):
-            BIN_DIR="build/${{ env.BUILD_TYPE }}"
-            # plugin dll:
-            find "$BIN_DIR" -iname "obs-weather-plugin*.dll" -print -exec cp {} "$PKG_DIR"/ \; || true
-            # plugin data (themes, etc):
-            if [ -d "data/obs-plugins/obs-weather-plugin" ]; then
-              mkdir -p "$PKG_DIR/data/obs-plugins"
-              cp -R "data/obs-plugins/obs-weather-plugin" "$PKG_DIR/data/obs-plugins/"
-            fi
+            # Common VS out dir: build/Release or build/bin/Release
+            find build -type f \( -iname "obs-weather-plugin*.dll" -o -iname "obs-weather-plugin*.pdb" \) -print -exec cp {} "$PKG_DIR"/ \; || true
           elif [[ "$OS_TAG" == "macos" ]]; then
-            BIN_DIR="build/${{ env.BUILD_TYPE }}"
-            find "$BIN_DIR" -iname "obs-weather-plugin*.dylib" -o -iname "obs-weather-plugin*.so" -print -exec cp {} "$PKG_DIR"/ \; || true
-            if [ -d "data/obs-plugins/obs-weather-plugin" ]; then
-              mkdir -p "$PKG_DIR/data/obs-plugins"
-              cp -R "data/obs-plugins/obs-weather-plugin" "$PKG_DIR/data/obs-plugins/"
-            fi
+            # Xcode drops binaries under build/Release by default
+            find build -type f \( -iname "obs-weather-plugin*.dylib" -o -iname "obs-weather-plugin*.so" \) -print -exec cp {} "$PKG_DIR"/ \; || true
           else
-            # ubuntu
-            BIN_DIR="build/${{ env.BUILD_TYPE }}"
-            find "$BIN_DIR" -iname "obs-weather-plugin*.so" -print -exec cp {} "$PKG_DIR"/ \; || true
-            if [ -d "data/obs-plugins/obs-weather-plugin" ]; then
-              mkdir -p "$PKG_DIR/data/obs-plugins"
-              cp -R "data/obs-plugins/obs-weather-plugin" "$PKG_DIR/data/obs-plugins/"
-            fi
+            # Ubuntu / Linux
+            find build -type f -iname "obs-weather-plugin*.so" -print -exec cp {} "$PKG_DIR"/ \; || true
+          fi
+
+          # Include plugin data folder (themes, etc.) if present
+          if [ -d "data/obs-plugins/obs-weather-plugin" ]; then
+            mkdir -p "$PKG_DIR/data/obs-plugins"
+            cp -R "data/obs-plugins/obs-weather-plugin" "$PKG_DIR/data/obs-plugins/"
           fi
 
           echo "Contents of $PKG_DIR:"
-          find "$PKG_DIR" -maxdepth 3 -type f -print
+          find "$PKG_DIR" -maxdepth 4 -type f -print
 
           ZIP_NAME="${{ env.ARTIFACT_BASENAME }}-${OS_TAG}.zip"
-          7z a -r "$ZIP_NAME" "$PKG_DIR" >/dev/null
+          # 7z is available on Windows; on *nix, use zip
+          if command -v 7z >/dev/null 2>&1; then
+            7z a -r "$ZIP_NAME" "$PKG_DIR" >/dev/null
+          else
+            zip -r "$ZIP_NAME" "$PKG_DIR" >/dev/null
+          fi
           echo "ZIP_NAME=$ZIP_NAME" >> $GITHUB_ENV
 
       - name: Upload artifact
@@ -124,7 +154,6 @@ jobs:
   release:
     needs: build
     runs-on: ubuntu-latest
-
     steps:
       - name: Download all artifacts
         uses: actions/download-artifact@v4
