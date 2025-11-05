@@ -49,6 +49,10 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 # ---------- Target ----------
 add_library(${CMAKE_PROJECT_NAME} MODULE)
 
+if(APPLE OR UNIX)
+  set_target_properties(${CMAKE_PROJECT_NAME} PROPERTIES PREFIX "")
+endif()
+
 target_include_directories(${CMAKE_PROJECT_NAME}
   PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include

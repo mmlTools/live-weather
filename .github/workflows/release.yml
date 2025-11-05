@@ -131,13 +131,20 @@ jobs:
           PKG_DIR="package-${OS_TAG}"
           mkdir -p "$PKG_DIR"
 
-          # Copy plugin binary (adjust these globs to your output names/paths)
+          # Copy plugin binary (wider patterns; handle 'lib' prefix + macOS Release dir)
           if [[ "$OS_TAG" == "windows" ]]; then
-            find build -type f \( -iname "obs-weather-plugin*.dll" -o -iname "obs-weather-plugin*.pdb" \) -print -exec cp {} "$PKG_DIR"/ \; || true
+            find build -type f \( -iname "*obs-weather-plugin*.dll" -o -iname "*obs-weather-plugin*.pdb" \) \
+              -print -exec cp {} "$PKG_DIR"/ \; || true
+
           elif [[ "$OS_TAG" == "macos" ]]; then
-            find build -type f \( -iname "obs-weather-plugin*.dylib" -o -iname "obs-weather-plugin*.so" \) -print -exec cp {} "$PKG_DIR"/ \; || true
-          else
-            find build -type f -iname "obs-weather-plugin*.so" -print -exec cp {} "$PKG_DIR"/ \; || true
+            # Xcode usually outputs to build/Release; still search entire tree
+            find build -type f \( -iname "*obs-weather-plugin*.dylib" -o -iname "*obs-weather-plugin*.so" \) \
+              -print -exec cp {} "$PKG_DIR"/ \; || true
+
+          else  # ubuntu
+            # Ninja/Makefiles on Linux typically produce libobs-weather-plugin.so in build/
+            find build -type f -iname "*obs-weather-plugin*.so" \
+              -print -exec cp {} "$PKG_DIR"/ \; || true
           fi
 
           # Include plugin data folder (themes, etc.) if present
@@ -147,7 +154,15 @@ jobs:
           fi
 
           echo "Contents of $PKG_DIR:"
-          find "$PKG_DIR" -maxdepth 4 -type f -print
+          find "$PKG_DIR" -maxdepth 4 -type f -print || true
+
+          # Guard: fail early if nothing got copied so you notice immediately
+          if ! find "$PKG_DIR" -type f | grep -q .; then
+            echo "ERROR: No plugin files copied for $OS_TAG" >&2
+            echo "Build tree (top-level) for debugging:" >&2
+            find build -maxdepth 3 -type f -print >&2 || true
+            exit 1
+          fi
 
           ZIP_NAME="${{ env.ARTIFACT_BASENAME }}-${OS_TAG}.zip"
           if command -v 7z >/dev/null 2>&1; then
