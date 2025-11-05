@@ -219,25 +219,6 @@ jobs:
         with:
           path: ./artifacts
 
-      - name: Normalize remote dirs
-        env:
-          RAW_ROOTDIR: ${{ vars.REMOTE_DIR }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          norm() { s="${1:-}"; [[ -z "$s" ]] && { printf ""; return; }; case "$s" in */) printf "%s" "$s" ;; *) printf "%s/" "$s" ;; esac; }
-
-          ROOTDIR="$(norm "${RAW_ROOTDIR:-}")"
-          DOCROOT="$(norm "${RAW_DOCROOT:-}")"
-          APPDIR="$(norm "${RAW_APPDIR:-}")"
-
-          echo "ROOTDIR=$ROOTDIR"   >> $GITHUB_ENV
-          echo "DOCROOT=$DOCROOT"   >> $GITHUB_ENV
-          echo "APPDIR=$APPDIR"     >> $GITHUB_ENV
-          echo "REMOTE_DIR=${ROOTDIR}${DOCROOT}${APPDIR}" >> $GITHUB_ENV
-
-          echo "Computed remote path prefix: ${ROOTDIR}${DOCROOT}${APPDIR}"
-
       - name: Prepare release folder and combine zips
         shell: bash
         run: |
@@ -296,7 +277,7 @@ jobs:
           echo "Manifest generated:"
           cat "release/${{ env.VERSION }}/manifest.ini"
 
-      - name: Upload to FTP ${{ env.REMOTE_DIR }}${{ env.VERSION }}/
+      - name: Upload to FTP ${{ vars.REMOTE_DIR }}${{ env.VERSION }}/
         uses: SamKirkland/FTP-Deploy-Action@v4.3.6
         with:
           server: ${{ secrets.FTP_HOST }}
@@ -304,5 +285,5 @@ jobs:
           password: ${{ secrets.FTP_PASS }}
           protocol: ftp
           local-dir: release/${{ env.VERSION }}/
-          server-dir: ${{ env.REMOTE_DIR }}${{ env.VERSION }}/
+          server-dir: ${{ vars.REMOTE_DIR }}${{ env.VERSION }}/
           dangerous-clean-slate: false
