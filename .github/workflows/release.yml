@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, macos-14, ubuntu-22.04]
+        os: [windows-2022, macos-15, ubuntu-22.04] # <-- macos-15 gives Xcode 16 + macOS 15 SDK
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -42,7 +42,7 @@ jobs:
           cmake --version
           cl 2>&1 || ver
 
-      - name: Configure (Windows, Visual Studio generator)
+      - name: Configure (Windows, VS2022)
         if: runner.os == 'Windows'
         run: |
           cmake -S . -B build ^
@@ -55,6 +55,13 @@ jobs:
         run: cmake --build build --config ${{ env.BUILD_TYPE }}
 
       # --------------------- macOS ---------------------
+      # Select Xcode 16 to get the macOS 15.0 SDK
+      - name: Select Xcode 16 (macOS)
+        if: runner.os == 'macOS'
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: "16" # picks latest 16.x installed on macos-15 runners
+
       - name: Install deps (macOS)
         if: runner.os == 'macOS'
         run: |
@@ -63,20 +70,20 @@ jobs:
           echo "CMAKE_PREFIX_PATH=$(brew --prefix qt@6)" >> $GITHUB_ENV
           cmake --version
           xcodebuild -version
+          xcrun --show-sdk-version
 
-      - name: Configure (macOS, Xcode generator)
+      - name: Configure (macOS, Xcode)
         if: runner.os == 'macOS'
         run: |
           cmake -S . -B build -G Xcode \
             -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} \
             -DCMAKE_PREFIX_PATH="${{ env.CMAKE_PREFIX_PATH }}"
-          # If you need to force arch, uncomment:
-          #  -DCMAKE_OSX_ARCHITECTURES=arm64
+          # If you must force arch, uncomment:
+          # -DCMAKE_OSX_ARCHITECTURES=arm64
 
       - name: Build (macOS)
         if: runner.os == 'macOS'
-        run: |
-          cmake --build build --config ${{ env.BUILD_TYPE }}
+        run: cmake --build build --config ${{ env.BUILD_TYPE }}
 
       # --------------------- Ubuntu ---------------------
       - name: Install deps (Ubuntu)
@@ -86,9 +93,11 @@ jobs:
           sudo apt-get install -y software-properties-common
           sudo add-apt-repository -y ppa:obsproject/obs-studio
           sudo apt-get update
+          # Core build tools
           sudo apt-get install -y cmake ninja-build build-essential pkg-config
-          sudo apt-get install -y libobs-dev qt6-base-dev qt6-base-dev-tools
-          # Point CMake at the LibObs package config (helps find_package(LibObs))
+          # OBS SDK + Qt6 + libcurl dev (needed by your code)
+          sudo apt-get install -y libobs-dev qt6-base-dev qt6-base-dev-tools libcurl4-openssl-dev
+          # Help CMake find LibObs
           if [ -f /usr/lib/x86_64-linux-gnu/cmake/LibObs/LibObsConfig.cmake ]; then
             echo "LibObs_DIR=/usr/lib/x86_64-linux-gnu/cmake/LibObs" >> $GITHUB_ENV
           fi
@@ -114,16 +123,12 @@ jobs:
           PKG_DIR="package-${OS_TAG}"
           mkdir -p "$PKG_DIR"
 
-          # Copy the plugin binary and data folder.
-          # Adjust these globs if your output layout differs.
+          # Copy plugin binary (adjust these globs to your output names/paths)
           if [[ "$OS_TAG" == "windows" ]]; then
-            # Common VS out dir: build/Release or build/bin/Release
             find build -type f \( -iname "obs-weather-plugin*.dll" -o -iname "obs-weather-plugin*.pdb" \) -print -exec cp {} "$PKG_DIR"/ \; || true
           elif [[ "$OS_TAG" == "macos" ]]; then
-            # Xcode drops binaries under build/Release by default
             find build -type f \( -iname "obs-weather-plugin*.dylib" -o -iname "obs-weather-plugin*.so" \) -print -exec cp {} "$PKG_DIR"/ \; || true
           else
-            # Ubuntu / Linux
             find build -type f -iname "obs-weather-plugin*.so" -print -exec cp {} "$PKG_DIR"/ \; || true
           fi
 
@@ -137,7 +142,6 @@ jobs:
           find "$PKG_DIR" -maxdepth 4 -type f -print
 
           ZIP_NAME="${{ env.ARTIFACT_BASENAME }}-${OS_TAG}.zip"
-          # 7z is available on Windows; on *nix, use zip
           if command -v 7z >/dev/null 2>&1; then
             7z a -r "$ZIP_NAME" "$PKG_DIR" >/dev/null
           else
