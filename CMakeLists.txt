@@ -33,6 +33,10 @@ if (WIN32)
   add_compile_definitions(HAVE_OBS_DOCK_BY_ID=1)
 endif()
 
+if(APPLE)
+  target_compile_options(obs-weather-plugin PRIVATE -Wno-error=newline-eof)
+endif()
+
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 # ---------- Target ----------
