@@ -22,30 +22,25 @@ include(compilerconfig)
 include(defaults)
 include(helpers)
 
-# Global: do NOT treat warnings as errors
+# ---- Global compiler behavior ----
+# Do NOT treat warnings as errors
 set(CMAKE_COMPILE_WARNING_AS_ERROR OFF)
+
 if(MSVC)
   add_compile_options(/WX- /utf-8)
 endif()
 
-# Windows: use the by-id dock API (code guards switch behavior on this macro)
+# Windows & macOS: use the by-id dock API (code guards switch behavior on this macro)
 if (WIN32 OR APPLE)
   add_compile_definitions(HAVE_OBS_DOCK_BY_ID=1)
 endif()
 
-if(APPLE)
-  target_compile_options(${CMAKE_PROJECT_NAME} PRIVATE
-    -Wno-error=deprecated-declarations
-    -Wno-error=newline-eof
-  )
-endif()
-
-# macOS: relax two warnings that show up as errors in the OBS template toolchain
-# (do this *globally* and *before* creating the target)
+# macOS: relax warnings that are promoted to errors in OBS toolchain
 if(APPLE)
   add_compile_options(
     $<$<COMPILE_LANGUAGE:C,CXX>:-Wno-error=newline-eof>
     $<$<COMPILE_LANGUAGE:C,CXX>:-Wno-error=deprecated-this-capture>
+    $<$<COMPILE_LANGUAGE:C,CXX>:-Wno-error=deprecated-declarations>
   )
 endif()
 
@@ -201,6 +196,7 @@ if(EMBED_DEFAULT_ASSETS)
       if(NOT _contents MATCHES "\n$")
         set(_contents "${_contents}\n")
       endif()
+      # Define a presence macro + inline variable in a namespace
       set(_entry
 "#define HAVE_${_fname_id} 1
 inline constexpr const char* ${_fname_id} = R\"obsplg(${_contents})obsplg\";\n"
@@ -212,14 +208,7 @@ inline constexpr const char* ${_fname_id} = R\"obsplg(${_contents})obsplg\";\n"
   endforeach()
 
   set(_embedded_header "${_embed_dir}/embedded_assets.hpp")
-  file(WRITE "${_embedded_header}"
-"/* Auto-generated: do not edit. */
-#pragma once
-
-namespace obs_weather_embedded {
-${_asset_entries}}"
-  )
-
+  file(WRITE "${_embedded_header}" "/* Auto-generated: do not edit. */\n#pragma once\n\nnamespace obs_weather_embedded {\n${_asset_entries}}\n")
   target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE "${_embed_dir}")
   target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE ENABLE_EMBEDDED_DEFAULTS=1)
 endif()
