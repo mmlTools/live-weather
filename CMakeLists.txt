@@ -29,8 +29,15 @@ if(MSVC)
 endif()
 
 # Windows: use the by-id dock API (code guards switch behavior on this macro)
-if(WIN32)
+if (WIN32 OR APPLE)
   add_compile_definitions(HAVE_OBS_DOCK_BY_ID=1)
+endif()
+
+if(APPLE)
+  target_compile_options(${CMAKE_PROJECT_NAME} PRIVATE
+    -Wno-error=deprecated-declarations
+    -Wno-error=newline-eof
+  )
 endif()
 
 # macOS: relax two warnings that show up as errors in the OBS template toolchain
