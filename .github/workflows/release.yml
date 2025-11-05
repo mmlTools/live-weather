@@ -3,6 +3,9 @@ name: Build & Release (Windows / macOS / Ubuntu)
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
   workflow_dispatch:
 
 permissions:
