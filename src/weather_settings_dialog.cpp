@@ -4,7 +4,7 @@
 #include "weather_apply.hpp"
 #include "weather_themes.hpp"
 #include "weather_common.hpp"
-#include "weather_location.hpp"
+#include "weather_location.hpp"  // auto-location helpers (persist + fetch)
 
 #include <QFormLayout>
 #include <QLineEdit>
@@ -18,6 +18,7 @@
 #include <QStringList>
 #include <QFileInfo>
 #include <QDesktopServices>
+#include <QTimer>
 #include <QUrl>
 #include <QUrlQuery>
 #include <cstring>
@@ -117,7 +118,7 @@ static void populateThemes(QComboBox *box, const QString &currentThemeId)
         const QString label = t.valid
             ? QString("%1 - %3")
                 .arg(t.name,
-                    t.author.isEmpty() ? QString() : QString("by %1").arg(t.author))
+                     t.author.isEmpty() ? QString() : QString("by %1").arg(t.author))
             : QString("%1 (incomplete)").arg(t.id);
         box->addItem(label, t.id);
         if (currentIdx == -1 && t.id == currentThemeId) currentIdx = i;
@@ -142,7 +143,7 @@ static size_t curl_write_cb(char *ptr, size_t size, size_t nmemb, void *userdata
     return size * nmemb;
 }
 
-static std::string curl_escape(CURL *h, const std::string &s)
+static std::string curl_escape_str(CURL *h, const std::string &s)
 {
     char *esc = curl_easy_escape(h, s.c_str(), (int)s.size());
     if (!esc) return {};
@@ -202,18 +203,14 @@ WeatherSettingsDialog::WeatherSettingsDialog(QWidget *parent)
     apiHelp->setTextInteractionFlags(Qt::TextBrowserInteraction);
     apiHelp->setWordWrap(true);
     apiHelp->setStyleSheet("color:#7a8a9a; font-size:11px;");
-
-    // Translatable-friendly text with link
     apiHelp->setText(
         tr("Don’t have an API key yet? "
            "<a href=\"https://obsweather.com/how-to-obtain-a-free-openweather-api-key\">"
            "Follow this quick guide</a> to get one for free.")
     );
-
-    // Empty label on the left keeps alignment with the API Key row label
     form->addRow(QString(), apiHelp);
 
-    connect(toggle, &QToolButton::toggled, this, [=](bool on){
+    QObject::connect(toggle, &QToolButton::toggled, this, [api, toggle](bool on){
         api->setEchoMode(on ? QLineEdit::Normal : QLineEdit::Password);
         toggle->setText(on ? "Hide" : "Show");
     });
@@ -242,15 +239,15 @@ WeatherSettingsDialog::WeatherSettingsDialog(QWidget *parent)
 
     // Initialize checkbox from persisted flag
     autoLocate->setChecked(ws_auto_location_enabled());
-    auto setLatLonDisabled = [=](bool disable){ lat->setDisabled(disable); lon->setDisabled(disable); };
+    auto setLatLonDisabled = [lat, lon](bool disable){ lat->setDisabled(disable); lon->setDisabled(disable); };
     setLatLonDisabled(autoLocate->isChecked());
 
-    connect(autoLocate, &QCheckBox::toggled, this, [=](bool on){
+    QObject::connect(autoLocate, &QCheckBox::toggled, this, [setLatLonDisabled](bool on){
         ws_set_auto_location_enabled(on);
         setLatLonDisabled(on);
     });
 
-    // --- auto locate ---
+    // --- Auto locate ---
     auto doAutoLocate = [this, detectNow, cityStatus, lat, lon]() {
         detectNow->setEnabled(false);
         cityStatus->setText("Detecting current location…");
@@ -258,7 +255,8 @@ WeatherSettingsDialog::WeatherSettingsDialog(QWidget *parent)
         std::thread([this, detectNow, cityStatus, lat, lon]{
             QString la, lo, label;
             const bool ok = ws_auto_locate_now(la, lo, &label);
-            QMetaObject::invokeMethod(this, [this, ok, la, lo, label, detectNow, cityStatus, lat, lon]{
+
+            QTimer::singleShot(0, this, [this, ok, la, lo, label, detectNow, cityStatus, lat, lon]{
                 detectNow->setEnabled(true);
                 if (!ok) {
                     cityStatus->setText("Could not auto-detect location.");
@@ -271,7 +269,7 @@ WeatherSettingsDialog::WeatherSettingsDialog(QWidget *parent)
             });
         }).detach();
     };
-    connect(detectNow, &QPushButton::clicked, this, doAutoLocate);
+    QObject::connect(detectNow, &QPushButton::clicked, this, doAutoLocate);
 
     // --- Units ---
     auto *units = new QComboBox(this);
@@ -302,7 +300,7 @@ WeatherSettingsDialog::WeatherSettingsDialog(QWidget *parent)
     populateThemes(themeBox, s.themeId);
     form->addRow("Theme", themeRow);
 
-    connect(themeOpen, &QToolButton::clicked, this, [=]{
+    QObject::connect(themeOpen, &QToolButton::clicked, this, [this, themeBox, &s]{
         const QString themeId = themeBox->currentData().toString();
         const QString dir = moduleAbs(QString("themes/%1").arg(themeId.isEmpty() ? s.themeId : themeId));
         QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
@@ -318,7 +316,7 @@ WeatherSettingsDialog::WeatherSettingsDialog(QWidget *parent)
     auto *bsRow = new QWidget(this);
     auto *bsRowL = new QHBoxLayout(bsRow);
     bsRowL->setContentsMargins(0,0,0,0);
-    auto *bsCombo = new QComboBox(bsRow);
+    auto *bsCombo   = new QComboBox(bsRow);
     auto *bsRefresh = new QToolButton(bsRow);
     bsRefresh->setText("↻");
     bsRefresh->setToolTip("Refresh list");
@@ -327,7 +325,7 @@ WeatherSettingsDialog::WeatherSettingsDialog(QWidget *parent)
     form->addRow("Target Browser Source", bsRow);
 
     populateBrowserSources(bsCombo, s.browserSourceName);
-    connect(bsRefresh, &QToolButton::clicked, this, [=]{
+    QObject::connect(bsRefresh, &QToolButton::clicked, this, [this, bsCombo, &s]{
         const QString keep = bsCombo->currentData().toString();
         populateBrowserSources(bsCombo, keep.isEmpty() ? s.browserSourceName : keep);
     });
@@ -338,31 +336,73 @@ WeatherSettingsDialog::WeatherSettingsDialog(QWidget *parent)
         if (q.isEmpty()) { cityStatus->setText("Type a city name first."); return; }
         cityStatus->setText("Searching…");
         citySearch->setEnabled(false);
-        
+
         std::thread([this, q, cityStatus, citySearch, lat, lon]{
             CURL *h = curl_easy_init();
             if (!h) {
-                QMetaObject::invokeMethod(this, [this, cityStatus, citySearch]{
+                QTimer::singleShot(0, this, [this, cityStatus, citySearch]{
                     cityStatus->setText("libcurl init failed.");
                     citySearch->setEnabled(true);
                 });
                 return;
             }
-            // ... perform curl request ...
+
+            std::string buf;
+            curl_easy_setopt(h, CURLOPT_WRITEFUNCTION, curl_write_cb);
+            curl_easy_setopt(h, CURLOPT_WRITEDATA, &buf);
+
+            const std::string ua = std::string("obs-weather-plugin/") + PLUGIN_VERSION_STR;
+            const std::string qStr = q.toUtf8().constData();
+            const std::string esc  = curl_escape_str(h, qStr);
+            std::string url = "https://nominatim.openstreetmap.org/search?q=" +
+                              esc + "&format=json&limit=1";
+
+            curl_easy_setopt(h, CURLOPT_URL, url.c_str());
+            curl_easy_setopt(h, CURLOPT_FOLLOWLOCATION, 1L);
+            curl_easy_setopt(h, CURLOPT_USERAGENT, ua.c_str());
+            curl_easy_setopt(h, CURLOPT_TIMEOUT, 8L);
+
             CURLcode rc = curl_easy_perform(h);
-            long code = 0; curl_easy_getinfo(h, CURLINFO_RESPONSE_CODE, &code);
-            std::string bufCopy = /* buffer with response JSON */;
+            long code = 0;
+            curl_easy_getinfo(h, CURLINFO_RESPONSE_CODE, &code);
+            const std::string bufCopy = buf;
             curl_easy_cleanup(h);
-        
-            QMetaObject::invokeMethod(this, [this, rc, code, bufCopy, cityStatus, citySearch, lat, lon]{
+
+            QTimer::singleShot(0, this, [this, rc, code, bufCopy, cityStatus, citySearch, lat, lon]{
                 citySearch->setEnabled(true);
-                // ... parse bufCopy and update UI ...
+
+                if (rc != CURLE_OK) {
+                    cityStatus->setText(QString("Lookup failed: %1").arg(curl_easy_strerror(rc)));
+                    return;
+                }
+                if (code / 100 != 2) {
+                    cityStatus->setText(QString("Lookup failed: HTTP %1").arg(code));
+                    return;
+                }
+
+                const QJsonDocument doc = QJsonDocument::fromJson(QByteArray::fromStdString(bufCopy));
+                if (!doc.isArray() || doc.array().isEmpty() || !doc.array().at(0).isObject()) {
+                    cityStatus->setText("No results found.");
+                    return;
+                }
+                const QJsonObject obj = doc.array().at(0).toObject();
+                const QString latStr = obj.value("lat").toString();
+                const QString lonStr = obj.value("lon").toString();
+                const QString disp   = obj.value("display_name").toString();
+
+                if (latStr.isEmpty() || lonStr.isEmpty()) {
+                    cityStatus->setText("Result missing coordinates.");
+                    return;
+                }
+                cityStatus->setText(QString("Found: %1\nlat=%2, lon=%3").arg(disp, latStr, lonStr));
+                lat->setText(latStr);
+                lon->setText(lonStr);
             });
         }).detach();
     };
 
-    connect(cityEdit,   &QLineEdit::returnPressed, this, doCitySearch);
-    connect(citySearch, &QPushButton::clicked,     this, doCitySearch);
+    QObject::connect(cityEdit,   &QLineEdit::returnPressed, this, doCitySearch);
+    QObject::connect(citySearch, &QPushButton::clicked,     this, doCitySearch);
 
     // --- Buttons (Save / Apply) ---
     auto *row = new QWidget(this);
@@ -375,12 +415,12 @@ WeatherSettingsDialog::WeatherSettingsDialog(QWidget *parent)
     auto *save = new QPushButton("Save", row);
 
     rowL->addWidget(statusMsg, /*stretch*/0, Qt::AlignVCenter | Qt::AlignLeft);
-    rowL->addStretch(1);                  // ← pushes the button to the right
+    rowL->addStretch(1);
     rowL->addWidget(save, 0, Qt::AlignRight);
 
     form->addRow(row);
 
-    connect(save, &QPushButton::clicked, this, [=]{
+    QObject::connect(save, &QPushButton::clicked, this, [this, api, units, lang, themeBox, interval, bsCombo, statusMsg, lat, lon]{
         auto &t = ctx().settings;
 
         // gather values from the UI
@@ -410,13 +450,10 @@ WeatherSettingsDialog::WeatherSettingsDialog(QWidget *parent)
         apply_to_browser_source(t);
 
         // Immediately regenerate output.json / output.js on a short worker thread
-        // so the overlay can pick it up without waiting for the next tick.
         statusMsg->setText("Saving…");
         std::thread([]{
-            // use the shared settings; weather_tick handles fetch & writes
             weather_tick(ctx().settings);
-            // back to UI thread for feedback
-            QMetaObject::invokeMethod((QObject*)ctx().settingsDialog.data(), []{
+            QTimer::singleShot(0, ctx().settingsDialog.data(), []{
                 if (auto *dlg = ctx().settingsDialog.data()) {
                     auto labels = dlg->findChildren<QLabel*>();
                     for (auto *lab : labels) {
@@ -428,7 +465,7 @@ WeatherSettingsDialog::WeatherSettingsDialog(QWidget *parent)
                 }
             });
         }).detach();
-        // Uncomment to close the dialog uppon saving
+        // Uncomment to close the dialog upon saving
         // accept();
     });
 }
