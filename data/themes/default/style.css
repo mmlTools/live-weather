@@ -1,0 +1,82 @@
+/* Default theme: transparent, legible, stream-friendly */
+:root{
+  --fg: #e9eef3;
+  --fg-dim:#b8c2cc;
+  --accent:#3fd0ff;
+  --shadow: 0 6px 24px rgba(0,0,0,.35);
+  --radius: 18px;
+  --gap: 20px;
+  --font-main: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-alt: ui-rounded, "SF Pro Rounded", "Segoe UI", Roboto, Helvetica, Arial;
+}
+
+*,
+*::before,
+*::after{box-sizing:border-box}
+
+html,body{
+  height:100%;
+  margin:0;
+  background: transparent; /* OBS-friendly */
+  color: var(--fg);
+  font: 500 16px/1.25 var(--font-main);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.ow-wrap{
+  display:flex;
+  align-items:center;
+  gap: var(--gap);
+  padding: 18px 20px;
+  background: linear-gradient(180deg, rgba(22,26,32,.65), rgba(22,26,32,.35));
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(6px);
+  max-width: 740px;
+}
+
+.ow-left{display:flex; align-items:center; gap:16px}
+.ow-right{display:flex; flex-direction:column; align-items:center; gap:8px}
+
+.ow-temp{
+  font: 800 64px/0.95 var(--font-alt);
+  letter-spacing: -1px;
+  text-shadow: 0 2px 8px rgba(0,0,0,.35);
+}
+
+.ow-meta{display:flex; flex-direction:column; gap:6px}
+.ow-cond{font-size:18px; color: var(--fg)}
+.ow-city{font-size:14px; color: var(--fg-dim)}
+
+.ow-icon{
+  display:block;
+  width:96px; height:96px;
+  filter: drop-shadow(0 3px 10px rgba(0,0,0,.4));
+}
+
+.ow-extras{display:flex; gap:8px; flex-wrap:wrap; justify-content:center}
+.ow-badge{
+  font-size:14px; color: var(--fg);
+  padding:6px 10px; border-radius: 999px;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.08);
+}
+
+.ow-error{
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: #ffd9d9;
+  background: rgba(255,0,0,.15);
+  border: 1px solid rgba(255,0,0,.25);
+  max-width: 740px;
+  font-size: 14px;
+}
+
+/* Compact on small scenes */
+@media (max-width: 540px){
+  .ow-temp{font-size:48px}
+  .ow-icon{width:80px;height:80px}
+}
