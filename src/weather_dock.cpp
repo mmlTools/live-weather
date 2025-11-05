@@ -195,7 +195,12 @@ void create_weather_dock()
     v->addStretch(1);           // push content up a bit
     page->setLayout(v);
 
-    obs_frontend_add_dock_by_id(DOCK_ID, "Weather", page);
+    #if defined(HAVE_OBS_DOCK_BY_ID)
+        obs_frontend_add_dock_by_id(DOCK_ID, "Weather", page);
+    #else
+        obs_frontend_add_dock(page);
+    #endif
+
     state.dockWidget      = page;
     state.dockTargetLabel = lblTarget;
 
@@ -271,7 +276,11 @@ void destroy_weather_dock()
         ctx().settingsDialog = nullptr;
     }
     if (ctx().dockWidget) {
-        obs_frontend_remove_dock(DOCK_ID);
+        #if defined(HAVE_OBS_DOCK_BY_ID)
+            obs_frontend_remove_dock(DOCK_ID);
+        #else
+            obs_frontend_remove_dock(ctx().dockWidget);
+        #endif
         ctx().dockTargetLabel = nullptr;
         ctx().dockWidget = nullptr;
     }

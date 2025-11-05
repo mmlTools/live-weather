@@ -28,6 +28,11 @@ if(MSVC)
   add_compile_options(/WX- /utf-8)
 endif()
 
+# Simple: choose per job/platform (robust enough for your CI matrix)
+if (WIN32)
+  add_compile_definitions(HAVE_OBS_DOCK_BY_ID=1)
+endif()
+
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 # ---------- Target ----------
