@@ -23,9 +23,6 @@
 
 void open_weather_settings_dialog(QWidget *parent);
 
-// Use a stable dock id on platforms that support by-id API (Windows).
-static constexpr const char *DOCK_ID = "obs-weather-dock";
-
 // ---------- helpers ----------
 static QString resolve_doc_root_from_index()
 {
