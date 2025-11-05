@@ -1,76 +1,167 @@
-# OBS Plugin Template
+# 🌤️ OBS Weather Plugin
 
-## Introduction
+> **Bring live weather updates directly into your stream — powered by [OpenWeatherMap](https://openweathermap.org/) and your creativity.**
 
-The plugin template is meant to be used as a starting point for OBS Studio plugin development. It includes:
+The **OBS Weather Plugin** adds a fully customizable **weather overlay** to OBS Studio or Streamlabs Desktop, letting you show **real-time temperature, conditions, and icons** right on your broadcast.  
+It’s designed for **streamers**, **content creators**, and **digital signage** users who want a professional, dynamic weather display — with **zero coding required.**
 
-- Boilerplate plugin source code
-- A CMake project file
-- GitHub Actions workflows and repository actions
+---
 
-## Supported Build Environments
+## ✨ Key Features
 
-| Platform       | Tool                 |
-| -------------- | -------------------- |
-| Windows        | Visal Studio 17 2022 |
-| macOS          | XCode 16.0           |
-| Windows, macOS | CMake 3.30.5         |
-| Ubuntu 24.04   | CMake 3.28.3         |
-| Ubuntu 24.04   | `ninja-build`        |
-| Ubuntu 24.04   | `pkg-config`         |
-| Ubuntu 24.04   | `build-essential`    |
+| 🌎 Feature                 | Description                                                      |
+| -------------------------- | ---------------------------------------------------------------- |
+| **Live Weather Data**      | Fetches current weather from OpenWeatherMap API.                 |
+| **Custom Themes**          | Choose or create your own display style (fonts, layout, colors). |
+| **Auto-Location**          | Automatically detects your city (Windows GPS or IP lookup).      |
+| **Multi-Platform Support** | Works seamlessly on Windows, macOS, and Ubuntu.                  |
+| **Browser Source Sync**    | Instantly applies updates to your selected Browser Source.       |
+| **Open Source**            | 100% free and community-driven — no paywalls, no telemetry.      |
 
-## Quick Start
+---
 
-An absolute bare-bones [Quick Start Guide](https://github.com/obsproject/obs-plugintemplate/wiki/Quick-Start-Guide) is available in the wiki.
+## 🧠 How It Works
 
-## Documentation
+Once installed, the plugin adds a new **“Weather” dock** in OBS Studio.  
+You simply:
 
-All documentation can be found in the [Plugin Template Wiki](https://github.com/obsproject/obs-plugintemplate/wiki).
+1. Enter your **OpenWeatherMap API key** (free to create).
+2. Choose your **location** (manual or auto-detect).
+3. Select your **theme**.
+4. Pick the **Browser Source** you want to use.
 
-Suggested reading to get up and running:
+The plugin will generate and update a `weather/output.json` and `output.js` file periodically — your overlay page reads from these in real-time. 🌈
 
-- [Getting started](https://github.com/obsproject/obs-plugintemplate/wiki/Getting-Started)
-- [Build system requirements](https://github.com/obsproject/obs-plugintemplate/wiki/Build-System-Requirements)
-- [Build system options](https://github.com/obsproject/obs-plugintemplate/wiki/CMake-Build-System-Options)
+---
 
-## GitHub Actions & CI
+## 🖼️ Example Overlay
 
-Default GitHub Actions workflows are available for the following repository actions:
+> _(screenshot suggestion)_ Add a simple preview image later such as `docs/screenshot-overlay.webp`.
 
-- `push`: Run for commits or tags pushed to `master` or `main` branches.
-- `pr-pull`: Run when a Pull Request has been pushed or synchronized.
-- `dispatch`: Run when triggered by the workflow dispatch in GitHub's user interface.
-- `build-project`: Builds the actual project and is triggered by other workflows.
-- `check-format`: Checks CMake and plugin source code formatting and is triggered by other workflows.
+![OBS Weather Plugin Example Overlay](docs/screenshot-overlay.webp)
 
-The workflows make use of GitHub repository actions (contained in `.github/actions`) and build scripts (contained in `.github/scripts`) which are not needed for local development, but might need to be adjusted if additional/different steps are required to build the plugin.
+---
 
-### Retrieving build artifacts
+## ⚙️ Build Environments
 
-Successful builds on GitHub Actions will produce build artifacts that can be downloaded for testing. These artifacts are commonly simple archives and will not contain package installers or installation programs.
+| Platform     | Compiler / IDE              | Notes                                        |
+| ------------ | --------------------------- | -------------------------------------------- |
+| Windows      | Visual Studio 17 2022       | Uses MSBuild                                 |
+| macOS        | Xcode 16.0                  | Supports macOS 12+                           |
+| Ubuntu 24.04 | GCC 13 + Ninja + pkg-config | Requires `build-essential` and `qtbase6-dev` |
+| CMake        | 3.28+ recommended           | Used for all platforms                       |
 
-### Building a Release
+---
 
-To create a release, an appropriately named tag needs to be pushed to the `main`/`master` branch using semantic versioning (e.g., `12.3.4`, `23.4.5-beta2`). A draft release will be created on the associated repository with generated installer packages or installation programs attached as release artifacts.
-
-## Signing and Notarizing on macOS
-
-Basic concepts of codesigning and notarization on macOS are explained in the correspodning [Wiki article](https://github.com/obsproject/obs-plugintemplate/wiki/Codesigning-On-macOS) which has a specific section for the [GitHub Actions setup](https://github.com/obsproject/obs-plugintemplate/wiki/Codesigning-On-macOS#setting-up-code-signing-for-github-actions).
-
-## Build
+## 🚀 Quick Build Instructions
 
 ### Windows
 
-cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DENABLE_FRONTEND_API=ON -DENABLE_QT=ON -DCMAKE_COMPILE_WARNING_AS_ERROR=OFF
-
-### MAC
-
-cmake -S . -B build -G Xcode -DENABLE_FRONTEND_API=ON -DENABLE_QT=ON -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
-
-### UBUNTU
-
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DENABLE_FRONTEND_API=ON -DENABLE_QT=ON
+```bash
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64 ^
+  -DENABLE_FRONTEND_API=ON -DENABLE_QT=ON -DCMAKE_COMPILE_WARNING_AS_ERROR=OFF
 
 cmake --build build --config Release
-cmake --install build --config Release --prefix "E:/obs-studio"
+cmake --install build --config Release --prefix "C:/Program Files/obs-studio"
+```
+
+### macOS
+
+```bash
+cmake -S . -B build -G Xcode \
+  -DENABLE_FRONTEND_API=ON -DENABLE_QT=ON \
+  -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
+cmake --build build --config Release
+```
+
+### Ubuntu
+
+```bash
+sudo apt install cmake ninja-build pkg-config build-essential qtbase6-dev curl
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DENABLE_FRONTEND_API=ON -DENABLE_QT=ON
+cmake --build build --config Release
+```
+
+---
+
+## 🧩 OBS Integration
+
+After building, copy the plugin output folder into your OBS `obs-plugins` directory:
+
+- **Windows:** `C:\Program Files\obs-studio\obs-plugins\64bit`
+- **macOS:** `/Library/Application Support/obs-studio/plugins`
+- **Linux:** `/usr/lib/obs-plugins`
+
+Then restart OBS and look for **Weather** under _View → Docks → Weather_.
+
+---
+
+## ☁️ Configuration
+
+- **API Key:** Create one at [OpenWeatherMap.org](https://obsweather.com/how-to-obtain-a-free-openweather-api-key)
+- **Themes:** Located in `/themes/` — you can edit or add new `.json` theme layouts.
+- **Auto Location:** Uses Windows precise location (if enabled) or IP-based detection on other systems.
+- **Polling Interval:** Adjustable between 5 and 3600 seconds.
+
+---
+
+## 🧱 Developer Notes
+
+- Built using **Qt 6**, **libcurl**, and **OBS Frontend API**.
+- Uses `output.json` for weather data and `output.js` for browser display.
+- All UI is fully dynamic, responsive, and themed.
+- Uses `CMake` for cross-platform builds.
+
+---
+
+## 🧪 Continuous Integration
+
+GitHub Actions automatically builds this plugin on all 3 platforms:
+
+- Windows (Visual Studio)
+- macOS (Xcode)
+- Ubuntu (Ninja)
+
+Successful builds will generate downloadable `.zip` artifacts:
+
+```
+obs-weather-plugin-windows.zip
+obs-weather-plugin-macos.zip
+obs-weather-plugin-ubuntu.zip
+```
+
+Each archive contains the `/data/` folder, `/bin/`, and all required `.so/.dylib/.dll` files.
+
+---
+
+## 🔖 Releases
+
+To trigger a release, simply push a **version tag**:
+
+```bash
+git tag -a v1.0.0 -m "Initial release"
+git push origin v1.0.0
+```
+
+GitHub Actions will:
+
+1. Build the plugin on all supported OSes.
+2. Package the artifacts.
+3. Create a **draft GitHub Release** with the built archives attached.
+
+---
+
+## 🧰 License
+
+MIT License © 2025  
+Developed with ❤️ by [Marco Maxim](https://obscountdown.com)
+
+> Powered by [OBSCountdown.com](https://obscountdown.com)
+
+---
+
+## 💡 Support & Contributions
+
+- 🌐 Website: [obsweather.com](https://obsweather.com)
+- 🧵 Threads: [@obsweather](https://threads.net/@obsweather)
+- ☕ Support development: [Buy me a coffee on Ko-fi](https://ko-fi.com/mmltech)
