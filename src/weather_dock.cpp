@@ -197,11 +197,18 @@ void create_weather_dock()
     page->setLayout(v);
 
     // ---- Add dock (platform-specific) ----
-#if defined(_WIN32)
-    obs_frontend_add_dock_by_id(DOCK_ID, "Weather", page);
-#else
-    obs_frontend_add_dock(page);
-#endif
+    #if defined(HAVE_OBS_DOCK_BY_ID)
+        obs_frontend_add_dock_by_id(DOCK_ID, "Weather", page);
+    #else
+        #if defined(__clang__)
+        #pragma clang diagnostic push
+        #pragma clang diagnostic ignored "-Wdeprecated-declarations"
+        #endif
+        obs_frontend_add_dock(page);
+        #if defined(__clang__)
+        #pragma clang diagnostic pop
+        #endif
+    #endif
 
     state.dockWidget      = page;
     state.dockTargetLabel = lblTarget;
@@ -277,24 +284,23 @@ void destroy_weather_dock()
         ctx().settingsDialog->close();
         ctx().settingsDialog = nullptr;
     }
-
-    if (!ctx().dockWidget)
-        return;
-
-    // ---- Remove dock (platform-specific) ----
-#if defined(_WIN32)
-    // Windows builds expose remove by id
-    obs_frontend_remove_dock(DOCK_ID);
-#elif defined(__APPLE__)
-    // macOS builds expose remove by QWidget*
-    obs_frontend_remove_dock(ctx().dockWidget);
-#else
-    // Linux: some headers don’t expose a remove API. Clean up the widget locally.
-    ctx().dockWidget->setParent(nullptr);
-    ctx().dockWidget->hide();
-    ctx().dockWidget->deleteLater();
-#endif
-
-    ctx().dockTargetLabel = nullptr;
-    ctx().dockWidget = nullptr;
+    if (ctx().dockWidget) {
+    #if defined(HAVE_OBS_DOCK_BY_ID)
+        // New API: remove by dock id
+        obs_frontend_remove_dock(DOCK_ID);
+    #else
+        // Legacy headers: remove by widget*
+        #if defined(__clang__)
+        #pragma clang diagnostic push
+        #pragma clang diagnostic ignored "-Wdeprecated-declarations"
+        #endif
+        obs_frontend_remove_dock(ctx().dockWidget);
+        #if defined(__clang__)
+        #pragma clang diagnostic pop
+        #endif
+    #endif
+        ctx().dockTargetLabel = nullptr;
+        ctx().dockWidget = nullptr;
+    }
 }
+
