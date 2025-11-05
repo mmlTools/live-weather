@@ -7,7 +7,7 @@ if(NOT DEFINED _name)
   set(_name "obs-weather-plugin")
 endif()
 if(NOT DEFINED _version)
-  set(_version "0.1.0")
+  set(_version "1.0.0")
 endif()
 
 project(${_name} VERSION ${_version} LANGUAGES C CXX)
@@ -28,13 +28,18 @@ if(MSVC)
   add_compile_options(/WX- /utf-8)
 endif()
 
-# Simple: choose per job/platform (robust enough for your CI matrix)
-if (WIN32)
+# Windows: use the by-id dock API (code guards switch behavior on this macro)
+if(WIN32)
   add_compile_definitions(HAVE_OBS_DOCK_BY_ID=1)
 endif()
 
+# macOS: relax two warnings that show up as errors in the OBS template toolchain
+# (do this *globally* and *before* creating the target)
 if(APPLE)
-  target_compile_options(obs-weather-plugin PRIVATE -Wno-error=newline-eof)
+  add_compile_options(
+    $<$<COMPILE_LANGUAGE:C,CXX>:-Wno-error=newline-eof>
+    $<$<COMPILE_LANGUAGE:C,CXX>:-Wno-error=deprecated-this-capture>
+  )
 endif()
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
@@ -162,8 +167,6 @@ set_target_properties(${CMAKE_PROJECT_NAME} PROPERTIES
 # ============================================================
 # EMBED DEFAULT ASSETS INTO THE DLL (text files)
 # Generates: generated/embedded_assets.hpp
-# - Defines HAVE_* macros and inline constexpr const char* variables
-#   in namespace obs_weather_embedded
 # ============================================================
 if(EMBED_DEFAULT_ASSETS)
   set(_embed_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
@@ -191,7 +194,6 @@ if(EMBED_DEFAULT_ASSETS)
       if(NOT _contents MATCHES "\n$")
         set(_contents "${_contents}\n")
       endif()
-      # Define a presence macro + inline variable in a namespace
       set(_entry
 "#define HAVE_${_fname_id} 1
 inline constexpr const char* ${_fname_id} = R\"obsplg(${_contents})obsplg\";\n"
@@ -208,8 +210,8 @@ inline constexpr const char* ${_fname_id} = R\"obsplg(${_contents})obsplg\";\n"
 #pragma once
 
 namespace obs_weather_embedded {
-${_asset_entries}}
-")
+${_asset_entries}}"
+  )
 
   target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE "${_embed_dir}")
   target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE ENABLE_EMBEDDED_DEFAULTS=1)
