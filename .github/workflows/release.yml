@@ -209,7 +209,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout (for changelog)
+      - name: Checkout (for changelog content)
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -235,59 +235,60 @@ jobs:
           echo "REMOTE_DIR=${ROOTDIR}${DOCROOT}${APPDIR}" >> $GITHUB_ENV
           echo "Using remote prefix: ${ROOTDIR}${DOCROOT}${APPDIR}"
 
-      - name: Prepare release folder (ONLY per-OS zips + changelog + manifest)
+      - name: Prepare release folder (ONLY per-OS zips + manifest)
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "release/${{ env.VERSION }}/zips"
+
           # copy the per-OS zips into zips/
-          find artifacts -type f -maxdepth 3 -name "${{ env.ARTIFACT_BASENAME }}-*.zip" -print -exec cp {} "release/${{ env.VERSION }}/zips/" \;
+          find artifacts -type f -maxdepth 3 -name "${{ env.ARTIFACT_BASENAME }}-*.zip" \
+            -print -exec cp {} "release/${{ env.VERSION }}/zips/" \;
+
           ls -lah "release/${{ env.VERSION }}/zips"
 
-          # build changelog
-          if [[ -n "${{ github.event.before }}" && "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]]; then
-            git log --pretty=format:"- %h %s (%an)" "${{ github.event.before }}..${{ github.sha }}" > "release/${{ env.VERSION }}/CHANGELOG.txt"
-          else
-            git log -n 20 --pretty=format:"- %h %s (%an)" > "release/${{ env.VERSION }}/CHANGELOG.txt"
-          fi
-
-          # create manifest.ini WITHOUT a combined zip
           DATE_UTC="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
           ZIPS_DIR="release/${{ env.VERSION }}/zips"
-          # compute per-zip checksums & sizes
-          echo "[release]"                              >  "release/${{ env.VERSION }}/manifest.ini"
-          echo "name=${{ env.ARTIFACT_BASENAME }}"      >> "release/${{ env.VERSION }}/manifest.ini"
-          echo "version=${{ env.VERSION }}"             >> "release/${{ env.VERSION }}/manifest.ini"
-          echo "date=${DATE_UTC}"                       >> "release/${{ env.VERSION }}/manifest.ini"
-          echo                                          >> "release/${{ env.VERSION }}/manifest.ini"
-          echo "[contained]"                            >> "release/${{ env.VERSION }}/manifest.ini"
-          count=0
-          for z in "$ZIPS_DIR"/*.zip; do
-            [ -e "$z" ] || continue
-            echo "file=$(basename "$z")"                >> "release/${{ env.VERSION }}/manifest.ini"
-            count=$((count+1))
-          done
-          echo                                          >> "release/${{ env.VERSION }}/manifest.ini"
-          echo "[checksums]"                            >> "release/${{ env.VERSION }}/manifest.ini"
-          for z in "$ZIPS_DIR"/*.zip; do
-            [ -e "$z" ] || continue
-            sha256sum "$z" | awk '{print FILENAME"="$1}' FILENAME="$(basename "$z")" >> "release/${{ env.VERSION }}/manifest.ini"
-          done
-          echo                                          >> "release/${{ env.VERSION }}/manifest.ini"
-          echo "[filesizes]"                            >> "release/${{ env.VERSION }}/manifest.ini"
-          for z in "$ZIPS_DIR"/*.zip; do
-            [ -e "$z" ] || continue
-            sz=$(stat -c%s "$z")
-            echo "$(basename "$z")=$sz"                 >> "release/${{ env.VERSION }}/manifest.ini"
-          done
-          echo                                          >> "release/${{ env.VERSION }}/manifest.ini"
-          echo "[changelog]"                            >> "release/${{ env.VERSION }}/manifest.ini"
-          sed 's/^/item=/' "release/${{ env.VERSION }}/CHANGELOG.txt" >> "release/${{ env.VERSION }}/manifest.ini"
+          MANI="release/${{ env.VERSION }}/manifest.ini"
+
+          {
+            echo "[release]"
+            echo "name=${{ env.ARTIFACT_BASENAME }}"
+            echo "version=${{ env.VERSION }}"
+            echo "date=${DATE_UTC}"
+            echo
+            echo "[contained]"
+            for z in "$ZIPS_DIR"/*.zip; do
+              [ -e "$z" ] || continue
+              echo "file=$(basename "$z")"
+            done
+            echo
+            echo "[checksums]"
+            for z in "$ZIPS_DIR"/*.zip; do
+              [ -e "$z" ] || continue
+              sha256sum "$z" | awk '{print FILENAME"="$1}' FILENAME="$(basename "$z")"
+            done
+            echo
+            echo "[filesizes]"
+            for z in "$ZIPS_DIR"/*.zip; do
+              [ -e "$z" ] || continue
+              sz=$(stat -c%s "$z")
+              echo "$(basename "$z")=$sz"
+            done
+            echo
+            echo "[changelog]"
+            # Generate changelog lines directly into manifest (no file on disk)
+            if [[ -n "${{ github.event.before }}" && "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]]; then
+              git log --pretty=format:"item=- %h %s (%an)" "${{ github.event.before }}..${{ github.sha }}"
+            else
+              git log -n 20 --pretty=format:"item=- %h %s (%an)"
+            fi
+          } > "$MANI"
 
           echo "---- manifest.ini ----"
-          cat "release/${{ env.VERSION }}/manifest.ini"
+          cat "$MANI"
 
-      - name: Upload via cURL (no extra files)
+      - name: Upload via cURL (manifest + zips only)
         env:
           FTP_HOST: ${{ secrets.FTP_HOST }}
           FTP_USER: ${{ secrets.FTP_USER }}
@@ -311,11 +312,9 @@ jobs:
                  "${FTP_SCHEME}://${FTP_HOST}/${remote}"
           done
 
-          # upload manifest.ini and CHANGELOG.txt
-          for f in "manifest.ini" "CHANGELOG.txt"; do
-            echo "-> $f"
-            curl --fail --ftp-create-dirs \
-                 --user "${FTP_USER}:${FTP_PASS}" \
-                 --upload-file "${LOCAL_DIR}/${f}" \
-                 "${FTP_SCHEME}://${FTP_HOST}/${BASE_REMOTE}/${f}"
-          done
+          # upload manifest.ini only
+          echo "-> manifest.ini"
+          curl --fail --ftp-create-dirs \
+               --user "${FTP_USER}:${FTP_PASS}" \
+               --upload-file "${LOCAL_DIR}/manifest.ini" \
+               "${FTP_SCHEME}://${FTP_HOST}/${BASE_REMOTE}/manifest.ini"
