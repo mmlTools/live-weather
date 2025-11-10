@@ -2,38 +2,150 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>OBS Weather — Default Theme</title>
+    <title>OBS Weather – Glass Card Theme</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- Transparent background for OBS -->
     <meta name="theme-color" content="transparent" />
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <main class="ow-wrap" role="group" aria-label="Live weather">
-      <div class="ow-left">
-        <div class="ow-temp" id="ow-temp" aria-live="polite">--°</div>
-        <div class="ow-meta">
-          <div class="ow-cond" id="ow-cond">—</div>
-          <div class="ow-city" id="ow-city">—</div>
-        </div>
-      </div>
-      <div class="ow-right">
-        <img
-          id="ow-icon"
-          class="ow-icon"
-          src=""
-          alt=""
-          width="128"
-          height="128"
-        />
-        <div class="ow-extras">
-          <span id="ow-wind" class="ow-badge">—</span>
-          <span id="ow-hum" class="ow-badge">—</span>
-        </div>
-      </div>
-    </main>
+    <div class="stage">
+      <article class="weather-card" data-ow-scope>
+        <div class="halo" aria-hidden="true"></div>
 
-    <div id="ow-error" class="ow-error" role="alert" hidden></div>
+        <header class="wc-head">
+          <div class="wc-city" title="{{city}}">{{city}}</div>
+          <div class="wc-city" title="{{country}}">{{country}}</div>
+          <div class="wc-cond">
+            <img class="wc-icon" src="{{icon_url}}" alt="{{cond_main}} icon" />
+            <span class="wc-cond-text">{{cond_desc|capital}}</span>
+          </div>
+        </header>
+
+        <main class="wc-main">
+          <div class="wc-temp">
+            <span class="wc-temp-value">{{temp_round}}</span>
+            <span class="wc-temp-unit">{{temp_unit}}</span>
+          </div>
+
+          <div class="wc-metrics">
+            <div class="wc-metric">
+              <div class="metric-row">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 12c4 0 4-6 8-6s4 6 8 6-4 6-8 6-4-6-8-6z" />
+                </svg>
+                <span class="label">Wind</span>
+              </div>
+              <span class="value">{{wind_speed_round}} {{wind_unit}}</span>
+            </div>
+
+            <div class="wc-metric">
+              <div class="metric-row">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M12 2a6 6 0 0 0-6 6c0 4.5 6 12 6 12s6-7.5 6-12a6 6 0 0 0-6-6zm0 8.5A2.5 2.5 0 1 1 12 5a2.5 2.5 0 0 1 0 5z"
+                  />
+                </svg>
+                <span class="label">Humidity</span>
+              </div>
+              <span class="value">{{humidity}}%</span>
+            </div>
+
+            <!-- CLOCK (theme-only) -->
+            <div class="wc-metric">
+              <div class="metric-row">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M12 7v5l3 3M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20z"
+                  />
+                </svg>
+                <span class="label">Clock</span>
+              </div>
+              <span
+                class="value"
+                data-live-clock
+                data-format="HH:mm:ss"
+                data-ow-tz="{{timezone}}"
+                data-fallback="local"
+                >--:--:--</span
+              >
+            </div>
+          </div>
+        </main>
+
+        <footer class="wc-foot">
+          <span class="wc-error">{{error|default('')}}</span>
+          <span class="wc-credit">OBS Weather.Com</span>
+        </footer>
+      </article>
+    </div>
+
+    <!-- Engine Script do not remove ! -->
     <script src="./script.js" defer></script>
+
+    <!-- THEME-ONLY CLOCK (Demonstration how to add extra elements) -->
+    <script type="text/javascript" defer>
+      (() => {
+        const sel = "[data-live-clock]";
+
+        function pad2(n) {
+          return n < 10 ? "0" + n : "" + n;
+        }
+
+        function formatTime(d, fmt) {
+          const h24 = d.getHours();
+          const m = d.getMinutes();
+          const s = d.getSeconds();
+          const is12 = /(^|[^H])h/.test(fmt) || /a/.test(fmt);
+
+          const h12 = ((h24 + 11) % 12) + 1;
+          const ampm = h24 < 12 ? "am" : "pm";
+
+          return fmt
+            .replace(/HH/g, pad2(h24))
+            .replace(/h(?!h)/g, String(h12))
+            .replace(/mm/g, pad2(m))
+            .replace(/ss/g, pad2(s))
+            .replace(/a/g, ampm);
+        }
+
+        function dateWithOffset(offsetSeconds) {
+          if (!Number.isFinite(offsetSeconds)) return new Date();
+          const now = new Date();
+          const localOffsetMin = now.getTimezoneOffset();
+          const utcMs = now.getTime() + localOffsetMin * 60 * 1000;
+          return new Date(utcMs + offsetSeconds * 1000);
+        }
+
+        function tick(all) {
+          all.forEach((el) => {
+            const fmt = el.dataset.format || "HH:mm:ss";
+            const tzRaw = el.dataset.owTz;
+            const fallback = (el.dataset.fallback || "local").toLowerCase();
+
+            let offset = Number(tzRaw);
+            if (!Number.isFinite(offset)) {
+              offset = fallback === "local" ? undefined : 0;
+            }
+
+            const d = dateWithOffset(offset);
+            const out = formatTime(d, fmt);
+            if (el.textContent !== out) el.textContent = out;
+          });
+        }
+
+        function boot() {
+          const nodes = Array.from(document.querySelectorAll(sel));
+          if (!nodes.length) return;
+          tick(nodes);
+          setInterval(() => tick(nodes), 1000);
+        }
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", boot);
+        } else {
+          boot();
+        }
+      })();
+    </script>
   </body>
 </html>

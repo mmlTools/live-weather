@@ -1,82 +1,196 @@
-/* Default theme: transparent, legible, stream-friendly */
 :root{
-  --fg: #e9eef3;
-  --fg-dim:#b8c2cc;
-  --accent:#3fd0ff;
-  --shadow: 0 6px 24px rgba(0,0,0,.35);
-  --radius: 18px;
-  --gap: 20px;
-  --font-main: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
-  --font-alt: ui-rounded, "SF Pro Rounded", "Segoe UI", Roboto, Helvetica, Arial;
+  --fg: #eaf2ff;
+  --muted: #b7c3d9;
+  --ink: #0e1220;
+  --accent: #13b0b3;
+  --accent-2: #7c4dff;
+  --card-bg: rgba(14,18,32,0.42);
+  --card-stroke: rgba(255,255,255,0.11);
+  --glass: blur(12px) saturate(120%);
+  --radius-xl: 22px;
+  --radius-md: 12px;
+  --shadow-lg: 0 20px 60px rgba(0,0,0,.35), 0 2px 12px rgba(0,0,0,.2);
 }
-
-*,
-*::before,
-*::after{box-sizing:border-box}
 
 html,body{
   height:100%;
+  background: transparent;
+}
+
+*{ box-sizing: border-box; }
+
+body{
   margin:0;
-  background: transparent; /* OBS-friendly */
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif;
   color: var(--fg);
-  font: 500 16px/1.25 var(--font-main);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-.ow-wrap{
+[data-ow-scope]:not([data-ow-ready]) {
+  visibility: hidden;
+}
+
+[data-ow-scope][data-ow-ready] {
+  transition: visibility 0s linear, opacity 160ms ease;
+  opacity: 1;
+}
+
+[data-ow-scope]:not([data-ow-ready]) {
+  opacity: 0;
+}
+
+.stage{
+  min-height:100%;
+  display:grid;
+  place-items:center;
+  padding:16px;
+}
+
+.weather-card{
+  position: relative;
+  display: grid;
+  gap: 14px;
+  width: min(560px, 92vw);
+  padding: 18px 18px 14px;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02)) , var(--card-bg);
+  border: 1px solid var(--card-stroke);
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: var(--glass);
+  isolation: isolate;
+}
+
+.weather-card .halo{
+  position:absolute; inset:-25%;
+  background:
+    radial-gradient(600px 320px at 80% 0%, color-mix(in srgb, var(--accent) 35%, transparent), transparent 60%),
+    radial-gradient(500px 280px at 0% 100%, color-mix(in srgb, var(--accent-2) 32%, transparent), transparent 60%);
+  filter: blur(14px);
+  opacity: .55;
+  z-index: -1;
+  pointer-events:none;
+  animation: haloFloat 9s ease-in-out infinite alternate;
+}
+
+@keyframes haloFloat{
+  from { transform: translateY(-6px) scale(1.02); opacity:.55; }
+  to   { transform: translateY(4px)  scale(1.04); opacity:.7; }
+}
+
+.wc-head{
   display:flex;
   align-items:center;
-  gap: var(--gap);
-  padding: 18px 20px;
-  background: linear-gradient(180deg, rgba(22,26,32,.65), rgba(22,26,32,.35));
-  border: 1px solid rgba(255,255,255,.06);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  backdrop-filter: blur(6px);
-  max-width: 740px;
+  justify-content:space-between;
+  gap:10px;
 }
 
-.ow-left{display:flex; align-items:center; gap:16px}
-.ow-right{display:flex; flex-direction:column; align-items:center; gap:8px}
-
-.ow-temp{
-  font: 800 64px/0.95 var(--font-alt);
-  letter-spacing: -1px;
-  text-shadow: 0 2px 8px rgba(0,0,0,.35);
+.wc-city{
+  font-weight:800;
+  letter-spacing:.2px;
+  font-size: clamp(18px, 2.4vw, 24px);
+  text-shadow: 0 1px 0 rgba(0,0,0,.25);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.ow-meta{display:flex; flex-direction:column; gap:6px}
-.ow-cond{font-size:18px; color: var(--fg)}
-.ow-city{font-size:14px; color: var(--fg-dim)}
+.wc-cond{
+  display:flex; align-items:center; gap:8px;
+  color: var(--muted);
+  font-weight:600;
+}
 
-.ow-icon{
+.wc-icon{
+  width: 44px; height: 44px;
   display:block;
-  width:96px; height:96px;
-  filter: drop-shadow(0 3px 10px rgba(0,0,0,.4));
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,.35));
 }
 
-.ow-extras{display:flex; gap:8px; flex-wrap:wrap; justify-content:center}
-.ow-badge{
-  font-size:14px; color: var(--fg);
-  padding:6px 10px; border-radius: 999px;
-  background: rgba(255,255,255,.08);
-  border: 1px solid rgba(255,255,255,.08);
+.wc-main{
+  display:grid;
+  grid-template-columns: auto 1fr;
+  align-items:center;
+  gap: 10px 16px;
 }
 
-.ow-error{
-  margin-top: 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  color: #ffd9d9;
-  background: rgba(255,0,0,.15);
-  border: 1px solid rgba(255,0,0,.25);
-  max-width: 740px;
-  font-size: 14px;
+.wc-temp{
+  display:flex; align-items: baseline; gap:6px;
+  line-height:1;
+}
+.wc-temp-value{
+  font-weight: 900;
+  font-variation-settings: "wght" 900;
+  font-size: clamp(52px, 9.5vw, 84px);
+  letter-spacing:-1px;
+  text-shadow: 0 8px 28px rgba(0,0,0,.35);
+}
+.wc-temp-unit{
+  font-weight:700;
+  font-size: clamp(16px, 2.3vw, 22px);
+  color: color-mix(in srgb, var(--fg) 82%, #fff0);
+  translate: 0 6px;
 }
 
-/* Compact on small scenes */
-@media (max-width: 540px){
-  .ow-temp{font-size:48px}
-  .ow-icon{width:80px;height:80px}
+.wc-metrics{
+  display:grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 8px;
+}
+
+.wc-metric{
+  display:flex;
+  flex-direction: column;
+  align-items:center;
+  justify-content: center;
+  gap:6px;
+  padding:10px 12px;
+  border: 1px solid color-mix(in srgb, var(--card-stroke) 60%, transparent);
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+}
+
+.wc-metric .ico{
+  width:18px; height:18px; opacity:.9; fill: var(--fg);
+}
+
+.wc-metric .label{
+  color: var(--muted);
+  font-weight:700;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.wc-metric .value{
+  justify-self:end;
+  font-weight:700;
+  color: var(--fg);
+}
+
+.wc-foot{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:10px;
+  padding-top: 2px;
+}
+
+.wc-error{
+  min-height: 1.2em;
+  color: #ffd3d3;
+  font-weight:700;
+  font-size: 12px;
+  letter-spacing:.02em;
+  text-shadow: 0 1px 0 rgba(0,0,0,.35);
+}
+
+.wc-credit{
+  color: var(--muted);
+  font-weight:700;
+  font-size: 12px;
+}
+
+.weather-card:hover{
+  transform: translateY(-1px);
+  box-shadow: 0 24px 70px rgba(0,0,0,.45), 0 2px 14px rgba(0,0,0,.25);
+  transition: transform .2s ease, box-shadow .2s ease;
 }
