@@ -96,7 +96,7 @@ Then restart OBS and look for **Weather** under _View → Docks → Weather_.
 
 ## ☁️ Configuration
 
-- **API Key:** Create one at [OpenWeatherMap.org](https://obsweather.com/how-to-obtain-a-free-openweather-api-key)
+- **API Key:** Create one at [OpenWeatherMap.org](https://streamrsc.com/article/how-to-obtain-a-free-openweather-api-key)
 - **Themes:** Located in `/themes/` — you can edit or add new `.json` theme layouts.
 - **Auto Location:** Uses Windows precise location (if enabled) or IP-based detection on other systems.
 - **Polling Interval:** Adjustable between 5 and 3600 seconds.
@@ -123,9 +123,9 @@ GitHub Actions automatically builds this plugin on all 3 platforms:
 Successful builds will generate downloadable `.zip` artifacts:
 
 ```
-obs-weather-plugin-windows.zip
-obs-weather-plugin-macos.zip
-obs-weather-plugin-ubuntu.zip
+live-weather-windows.zip
+live-weather-macos.zip
+live-weather-ubuntu.zip
 ```
 
 Each archive contains the `/data/` folder, `/bin/`, and all required `.so/.dylib/.dll` files.
@@ -152,14 +152,14 @@ GitHub Actions will:
 ## 🧰 License
 
 MIT License © 2025  
-Developed with ❤️ by [Marco Maxim](https://obscountdown.com)
+Developed with ❤️ by [Marco Maxim](https://streamrsc.com)
 
-> Powered by [OBSCountdown.com](https://obscountdown.com)
+> Powered by [streamrsc.com](https://streamrsc.com)
 
 ---
 
 ## 💡 Support & Contributions
 
-- 🌐 Website: [obsweather.com](https://obsweather.com)
-- 🧵 Threads: [@obsweather](https://threads.net/@obsweather)
+- 🌐 Website: [streamrsc.com](https://streamrsc.com)
+- 🧵 Threads: [@streamrsc](https://threads.net/@streamrsc)
 - ☕ Support development: [Buy me a coffee on Ko-fi](https://ko-fi.com/mmltech)

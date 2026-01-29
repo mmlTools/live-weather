@@ -1,12 +1,13 @@
-/* obs-weather-plugin - Weather overlay plugin for OBS Studio
+/* live-weather - Weather overlay plugin for OBS Studio
    GPLv2-or-later */
 #include "weather_common.hpp"
 #include "weather_state.hpp"
 #include "weather_config.hpp"     // <-- add this
 #include "weather_dock.hpp"
 #include "weather_apply.hpp"      // save_and_apply(..), weather_tick(..)
+#include "weather_location.hpp"   // ws_auto_location_enabled()
 #include "seed_defaults.hpp"
-#include "server.hpp"
+// No local HTTP server: Browser Source uses OBS local file loading.
 
 #include <obs-module.h>
 #include <QFileInfo>
@@ -14,26 +15,50 @@
 #include <QTimer>
 #include <algorithm> // std::clamp
 
-// ---------------- Poll timer ----------------
-static QTimer *g_pollTimer = nullptr;
+// ---------------- Auto-location timer ----------------
+// NOTE: We do NOT poll OpenWeather in the plugin anymore.
+// The theme's script.js handles fetching weather data.
+// We only keep a QTimer for auto-detect location (optional).
+static QTimer *g_autoLocTimer = nullptr;
 
-static void arm_poll_timer() {
+static void update_auto_location_timer()
+{
     auto &s = ctx().settings;
+    const bool enabled = ws_auto_location_enabled();
 
-    if (!g_pollTimer) {
-        g_pollTimer = new QTimer(nullptr);
-        QObject::connect(g_pollTimer, &QTimer::timeout, []{
+    if (!enabled) {
+        if (g_autoLocTimer) {
+            g_autoLocTimer->stop();
+        }
+        return;
+    }
+
+    if (!g_autoLocTimer) {
+        g_autoLocTimer = new QTimer(nullptr);
+        QObject::connect(g_autoLocTimer, &QTimer::timeout, [] {
             weather_tick(ctx().settings);
         });
     }
 
-    const int ms = std::clamp(s.intervalSec, 5, 3600) * 1000;
-    g_pollTimer->stop();
-    g_pollTimer->start(ms);
+    // Reuse the existing update interval as the auto-location refresh cadence,
+    // but tick a little earlier than the theme's OpenWeather pull (interval - 5s)
+    // so config.json is written before script.js starts its fetch.
+    // Minimum 5s to avoid a busy loop.
+    const int sec = std::clamp(s.intervalSec - 5, 5, 3600);
+    const int ms = sec * 1000;
+    g_autoLocTimer->stop();
+    g_autoLocTimer->start(ms);
 }
 
-extern "C" void weather_rearm_timer_after_settings_change() {
-    arm_poll_timer();
+extern "C" void weather_rearm_timer_after_settings_change()
+{
+    // Kept for API compatibility with older builds; now only re-arms auto-location.
+    update_auto_location_timer();
+}
+
+extern "C" void weather_update_autoloc_timer()
+{
+    update_auto_location_timer();
 }
 
 OBS_DECLARE_MODULE()
@@ -47,65 +72,52 @@ bool obs_module_load(void)
     // Load persisted config into shared context
     ws_load(ctx().settings);   // <-- now visible
 
-    // Resolve docRoot as the folder that contains "/themes"
-    auto moduleFileAbs = [](const QString &relPath) -> QString {
-        char *path = obs_module_file(relPath.toUtf8().constData());
-        const QString p = QString::fromUtf8(path ? path : "");
-        if (path) bfree(path);
-        return QFileInfo(p).absoluteFilePath();
-    };
-
-    QString indexAbs = moduleFileAbs("themes/default/index.html");
-    QString docRoot;
-    if (QFileInfo(indexAbs).exists()) {
-        // indexAbs = <docRoot>/themes/default/index.html  -> climb two dirs to get <docRoot>
-        QDir dir = QFileInfo(indexAbs).dir();   // .../themes/default
-        dir.cdUp();                             // .../themes
-        dir.cdUp();                             // <docRoot>
-        docRoot = dir.absolutePath();
-    } else {
-        // Fallback
-        char *rootC = obs_module_file("");
-        docRoot = QString::fromUtf8(rootC ? rootC : "");
-        if (rootC) bfree(rootC);
-    }
-    LOGI("[obs-weather] resolved docRoot: %s", docRoot.toUtf8().constData());
-
-    if (ctx().settings.webPort <= 0) ctx().settings.webPort = 8085;
-
-    const int bound = weather_server_start(docRoot, ctx().settings.webPort);
-    if (!bound) {
-        LOGW("[obs-weather] Could not start local HTTP server; overlay will not load over HTTP");
-    } else if (bound != ctx().settings.webPort) {
-        LOGI("[obs-weather] Port adjusted to %d (requested %d)", bound, ctx().settings.webPort);
-        ctx().settings.webPort = bound; // keep the actual port for building URLs
-        ws_save(ctx().settings);        // <-- now visible
+    // If user didn't set a resources path yet, default to the module's "themes" directory.
+    if (ctx().settings.resourcesPath.trimmed().isEmpty()) {
+        char *p = obs_module_file("themes");
+        const QString raw = QString::fromUtf8(p ? p : "");
+        if (p) bfree(p);
+        if (!raw.isEmpty())
+            ctx().settings.resourcesPath = QFileInfo(raw).absoluteFilePath();
     }
 
-    // UI: Dock + Tools menu item
+    // UI: Dock (all settings live inside the dock)
     create_weather_dock();
-    obs_frontend_add_tools_menu_item("Weather Settings…",
-        [](void*) { open_weather_settings_dialog(); }, nullptr);
 
-    // Initial Browser Source URL -> HTTP server
-    save_and_apply(ctx().settings);
+    // OBS loads modules before the frontend is fully initialized (sources, scenes, etc.).
+    // Defer initial apply until OBS reports finished loading.
+    static bool appliedOnce = false;
+    obs_frontend_add_event_callback(
+        [](obs_frontend_event ev, void *) {
+            if (ev != OBS_FRONTEND_EVENT_FINISHED_LOADING)
+                return;
+            if (appliedOnce)
+                return;
+            appliedOnce = true;
 
-    // Start periodic polling
-    arm_poll_timer();
+            // Give OBS a tick to finish constructing sources on some platforms.
+            QTimer::singleShot(250, [] {
+                save_and_apply(ctx().settings);
+                update_auto_location_timer();
+            });
+        },
+        nullptr);
+
+    // Start auto-location timer only if the user enabled it.
+    update_auto_location_timer();
 
     return true;
 }
 
 void obs_module_unload(void)
 {
-    if (g_pollTimer) {
-        g_pollTimer->stop();
-        delete g_pollTimer;
-        g_pollTimer = nullptr;
+    if (g_autoLocTimer) {
+        g_autoLocTimer->stop();
+        delete g_autoLocTimer;
+        g_autoLocTimer = nullptr;
     }
 
     destroy_weather_dock();
-    weather_server_stop();
 
     LOGI("[%s] unloaded", PLUGIN_NAME_STR);
 }

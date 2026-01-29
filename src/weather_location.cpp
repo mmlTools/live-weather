@@ -22,15 +22,15 @@ static QString pluginConfigDir()
     const char* appdata = std::getenv("APPDATA");
     if (!appdata) return {};
     return QDir::toNativeSeparators(QString::fromLocal8Bit(appdata)) +
-           "/obs-studio/plugin_config/obs-weather-plugin";
+           "/obs-studio/plugin_config/live-weather";
 #elif defined(__APPLE__)
     const char* home = std::getenv("HOME");
     if (!home) return {};
-    return QString::fromLocal8Bit(home) + "/Library/Application Support/obs-studio/plugin_config/obs-weather-plugin";
+    return QString::fromLocal8Bit(home) + "/Library/Application Support/obs-studio/plugin_config/live-weather";
 #else
     const char* home = std::getenv("HOME");
     if (!home) return {};
-    return QString::fromLocal8Bit(home) + "/.config/obs-studio/plugin_config/obs-weather-plugin";
+    return QString::fromLocal8Bit(home) + "/.config/obs-studio/plugin_config/live-weather";
 #endif
 }
 
@@ -84,7 +84,7 @@ static bool ip_geolocate(QString &lat, QString &lon, QString *label)
         if (!h) break;
 
         std::string buf;
-        std::string ua = std::string("obs-weather-plugin/") + PLUGIN_VERSION_STR;
+        std::string ua = std::string("live-weather/") + PLUGIN_VERSION_STR;
 
         curl_easy_setopt(h, CURLOPT_URL, url);
         curl_easy_setopt(h, CURLOPT_FOLLOWLOCATION, 1L);

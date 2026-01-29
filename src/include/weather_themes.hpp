@@ -13,4 +13,6 @@ struct ThemeInfo {
 };
 
 // Enumerate themes in data/obs-plugins/obs-weather/themes/*
-QVector<ThemeInfo> enumerate_themes();
+// Enumerate theme subfolders under a user-selected resources directory.
+// A theme is considered valid if it contains at least index.html.
+QVector<ThemeInfo> enumerate_themes(const QString &themesRootAbs);

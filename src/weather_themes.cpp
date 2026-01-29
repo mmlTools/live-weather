@@ -8,21 +8,12 @@
   #include <QTextCodec>
 #endif
 
-static QString moduleDirAbs(const QString &relPath)
-{
-    char *path = obs_module_file(relPath.toUtf8().constData());
-    const QString p = QString::fromUtf8(path ? path : "");
-    if (path) bfree(path);
-    return QFileInfo(p).absoluteFilePath();
-}
-
-QVector<ThemeInfo> enumerate_themes()
+QVector<ThemeInfo> enumerate_themes(const QString &themesRootAbs)
 {
     QVector<ThemeInfo> out;
-    const QString themesRoot = moduleDirAbs("themes");
-    LOGI("[obs-weather] Themes root: %s", themesRoot.toUtf8().constData());
+    LOGI("[obs-weather] Themes root: %s", themesRootAbs.toUtf8().constData());
 
-    QDir dir(themesRoot);
+    QDir dir(themesRootAbs);
     if (!dir.exists()) return out;
 
     dir.setFilter(QDir::Dirs | QDir::NoDotAndDotDot);
@@ -32,14 +23,13 @@ QVector<ThemeInfo> enumerate_themes()
         const QString base = fi.absoluteFilePath();
 
         const QFileInfo index(base + "/index.html");
-        const QFileInfo style(base + "/style.css");
-        const QFileInfo script(base + "/script.js");
         const QFileInfo manifest(base + "/manifest.ini");
 
         ThemeInfo ti;
         ti.id = id;
 
-        if (index.exists() && style.exists() && script.exists() && manifest.exists()) {
+        // Theme is valid ONLY if both index.html and manifest.ini exist.
+        if (index.exists() && manifest.exists()) {
             QSettings ini(manifest.absoluteFilePath(), QSettings::IniFormat);
         #if QT_VERSION < QT_VERSION_CHECK(6,0,0)
             ini.setIniCodec(QTextCodec::codecForName("UTF-8"));
@@ -50,7 +40,10 @@ QVector<ThemeInfo> enumerate_themes()
             ti.updated     = ini.value("last_update", "").toString();
             ti.valid = true;
         } else {
-            ti.name = id + " (incomplete)";
+            if (!manifest.exists())
+                ti.name = id + " (missing manifest.ini)";
+            else
+                ti.name = id + " (missing index.html)";
             ti.valid = false;
         }
         out.push_back(ti);

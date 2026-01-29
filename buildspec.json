@@ -33,13 +33,13 @@
     },
     "platformConfig": {
         "macos": {
-            "bundleId": "com.example.obs-weather-plugin"
+            "bundleId": "com.streamrsc.live-weather"
         }
     },
-    "name": "obs-weather-plugin",
-    "displayName": "OBS Weather Plugin",
-    "version": "1.0.0",
+    "name": "live-weather",
+    "displayName": "Live Weather",
+    "version": "3.0.0",
     "author": "Maxim Marco",
-    "website": "https://obsweather.com",
-    "email": "contact@obscountdown.com"
+    "website": "https://streamrsc.com",
+    "email": "contact@streamrsc.com"
 }

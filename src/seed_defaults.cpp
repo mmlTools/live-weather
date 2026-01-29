@@ -9,6 +9,7 @@
   //   HAVE_index_html, index_html, etc.
   //   HAVE_style_css,  style_css,  etc.
   //   HAVE_script_js,  script_js,  etc.
+  //   HAVE_theme_settings_json, theme_settings_json
   //   HAVE_manifest_ini, manifest_ini
   //   HAVE_en_US_ini,    en_US_ini
   //   HAVE_ro_RO_ini,    ro_RO_ini
@@ -29,20 +30,20 @@ static fs::path get_user_plugin_config_dir()
 #if defined(_WIN32)
     const char* appdata = std::getenv("APPDATA");
     if (!appdata) return {};
-    return fs::path(appdata) / "obs-studio" / "plugin_config" / "obs-weather-plugin";
+    return fs::path(appdata) / "obs-studio" / "plugin_config" / "live-weather";
 #elif defined(__APPLE__)
     const char* home = std::getenv("HOME");
     if (!home) return {};
-    return fs::path(home) / "Library" / "Application Support" / "obs-studio" / "plugin_config" / "obs-weather-plugin";
+    return fs::path(home) / "Library" / "Application Support" / "obs-studio" / "plugin_config" / "live-weather";
 #else
     const char* home = std::getenv("HOME");
     if (!home) return {};
-    return fs::path(home) / ".config" / "obs-studio" / "plugin_config" / "obs-weather-plugin";
+    return fs::path(home) / ".config" / "obs-studio" / "plugin_config" / "live-weather";
 #endif
 }
 
-// Derive <obs_root>/data/obs-plugins/obs-weather-plugin from the DLL location:
-//   <obs_root>/obs-plugins/64bit/obs-weather-plugin.dll  →  <obs_root>/data/obs-plugins/obs-weather-plugin
+// Derive <obs_root>/data/obs-plugins/live-weather from the DLL location:
+//   <obs_root>/obs-plugins/64bit/live-weather.dll  →  <obs_root>/data/obs-plugins/live-weather
 static fs::path get_global_data_dir_from_dll()
 {
 #if defined(_WIN32)
@@ -63,7 +64,7 @@ static fs::path get_global_data_dir_from_dll()
     auto obsPlugins   = obsPlugins64.parent_path(); // .../obs-plugins
     auto obsRoot      = obsPlugins.parent_path();   // .../<obs_root>
 
-    return obsRoot / "data" / "obs-plugins" / "obs-weather-plugin";
+    return obsRoot / "data" / "obs-plugins" / "live-weather";
 #else
     return {}; // On non-Windows, prefer per-user path directly
 #endif
@@ -79,19 +80,19 @@ static bool write_text_if_missing(const fs::path& p, const std::string& s)
 
     fs::create_directories(p.parent_path(), ec);
     if (ec) {
-        blog(LOG_WARNING, "[obs-weather-plugin] mkdir failed: %s (%s)",
+        blog(LOG_WARNING, "[live-weather] mkdir failed: %s (%s)",
             p.parent_path().string().c_str(), ec.message().c_str());
         return false;
     }
 
     std::ofstream o(p, std::ios::binary);
     if (!o) {
-        blog(LOG_WARNING, "[obs-weather-plugin] open for write failed: %s", p.string().c_str());
+        blog(LOG_WARNING, "[live-weather] open for write failed: %s", p.string().c_str());
         return false;
     }
     o.write(s.data(), static_cast<std::streamsize>(s.size()));
     if (!o.good()) {
-        blog(LOG_WARNING, "[obs-weather-plugin] write failed: %s", p.string().c_str());
+        blog(LOG_WARNING, "[live-weather] write failed: %s", p.string().c_str());
         return false;
     }
     return true;
@@ -109,25 +110,31 @@ static bool seed_default_theme(const fs::path& theme_root)
 #ifdef HAVE_index_html
     ok_any |= write_text_if_missing(theme_root / "index.html", std::string(index_html));
 #else
-    blog(LOG_INFO, "[obs-weather-plugin] No embedded theme file: index.html");
+    blog(LOG_INFO, "[live-weather] No embedded theme file: index.html");
 #endif
 
 #ifdef HAVE_style_css
     ok_any |= write_text_if_missing(theme_root / "style.css", std::string(style_css));
 #else
-    blog(LOG_INFO, "[obs-weather-plugin] No embedded theme file: style.css");
+    blog(LOG_INFO, "[live-weather] No embedded theme file: style.css");
 #endif
 
 #ifdef HAVE_script_js
     ok_any |= write_text_if_missing(theme_root / "script.js", std::string(script_js));
 #else
-    blog(LOG_INFO, "[obs-weather-plugin] No embedded theme file: script.js");
+    blog(LOG_INFO, "[live-weather] No embedded theme file: script.js");
+#endif
+
+#ifdef HAVE_theme_settings_json
+    ok_any |= write_text_if_missing(theme_root / "theme-settings.json", std::string(theme_settings_json));
+#else
+    blog(LOG_INFO, "[live-weather] No embedded theme file: theme-settings.json");
 #endif
 
 #ifdef HAVE_manifest_ini
     ok_any |= write_text_if_missing(theme_root / "manifest.ini", std::string(manifest_ini));
 #else
-    blog(LOG_INFO, "[obs-weather-plugin] No embedded theme file: manifest.ini");
+    blog(LOG_INFO, "[live-weather] No embedded theme file: manifest.ini");
 #endif
 
     return ok_any;
@@ -146,13 +153,13 @@ static bool seed_locales(const fs::path& locale_root)
 #ifdef HAVE_en_US_ini
     ok_any |= write_text_if_missing(locale_root / "en-US.ini", std::string(en_US_ini));
 #else
-    blog(LOG_INFO, "[obs-weather-plugin] No embedded locale: en-US.ini");
+    blog(LOG_INFO, "[live-weather] No embedded locale: en-US.ini");
 #endif
 
 #ifdef HAVE_ro_RO_ini
     ok_any |= write_text_if_missing(locale_root / "ro-RO.ini", std::string(ro_RO_ini));
 #else
-    blog(LOG_INFO, "[obs-weather-plugin] No embedded locale: ro-RO.ini");
+    blog(LOG_INFO, "[live-weather] No embedded locale: ro-RO.ini");
 #endif
 
     return ok_any;
@@ -171,9 +178,9 @@ static bool seed_into_root(const fs::path& root, const char* tag)
     bool any_locale = seed_locales(root / "locale");
 
     if (any_theme || any_locale) {
-        blog(LOG_INFO, "[obs-weather-plugin] Seeded defaults to %s: %s", tag, root.string().c_str());
+        blog(LOG_INFO, "[live-weather] Seeded defaults to %s: %s", tag, root.string().c_str());
     } else {
-        blog(LOG_INFO, "[obs-weather-plugin] Nothing to seed at %s (already present?): %s", tag, root.string().c_str());
+        blog(LOG_INFO, "[live-weather] Nothing to seed at %s (already present?): %s", tag, root.string().c_str());
     }
     return any_theme || any_locale;
 }
@@ -189,7 +196,7 @@ void obs_weather_seed_defaults_once()
     // 2) Fallback to per-user writable config
     fs::path user_root = get_user_plugin_config_dir();
     if (user_root.empty()) {
-        blog(LOG_WARNING, "[obs-weather-plugin] Could not resolve per-user config directory.");
+        blog(LOG_WARNING, "[live-weather] Could not resolve per-user config directory.");
         return;
     }
     seed_into_root(user_root, "per-user");

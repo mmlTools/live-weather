@@ -2,33 +2,56 @@
 #include "weather_apply.hpp"
 #include "weather_config.hpp"
 #include "weather_location.hpp"
-#include "server.hpp"
+#include <thread>
 
+// No local HTTP server.
+// Browser Source uses OBS native local file loading.
+// OpenWeather fetch + presentation logic is owned by the theme's script.js.
+
+
+// -----------------------------------------------------------------------------
+// Browser Source refresh (equivalent to clicking "Refresh cache of current page").
+// OBS exposes this as a button property named "refreshnocache" on Browser Sources.
+// -----------------------------------------------------------------------------
+static void refresh_browser_source(obs_source_t *src)
+{
+    if (!src)
+        return;
+
+    obs_properties_t *props = obs_source_properties(src);
+    if (!props)
+        return;
+
+    obs_property_t *btn = obs_properties_get(props, "refreshnocache");
+    if (btn) {
+        // This triggers the property button callback for the source.
+        // (Same technique used by common "refresh browser sources" scripts.)
+        obs_property_button_clicked(btn, src);
+    }
+
+    obs_properties_destroy(props);
+}
+
+// Prevent overlapping auto-location network requests.
+static std::atomic_bool g_autoLocInFlight{false};
 #include <QFileInfo>
 #include <QFile>
 #include <QDir>
-#include <QUrl>
-#include <QUrlQuery>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QJsonArray>
-#include <QJsonValue>
 #include <QDateTime>
 
-#include <curl/curl.h>
-#include <string>
+#include "theme_settings.hpp"
 
-// Fallbacks in case CMake defs didn't make it in (paranoid but harmless)
-#ifndef PLUGIN_NAME_STR
-#define PLUGIN_NAME_STR "obs-weather-plugin"
-#endif
-#ifndef PLUGIN_VERSION_STR
-#define PLUGIN_VERSION_STR "0.1.0"
-#endif
+#include <QCoreApplication>
+#include <QMetaObject>
+#include <QSignalBlocker>
 
-// -----------------------------------------------------------------------------
-// Helpers
-// -----------------------------------------------------------------------------
+#include <atomic>
+
+// Needed because we touch QLineEdit/QLabel methods through QPointer in the dock ctx.
+#include <QLineEdit>
+#include <QLabel>
 
 // Absolute path to module data file (resolves to full path under OBS data)
 static QString moduleFileAbs(const QString &relPath)
@@ -37,152 +60,6 @@ static QString moduleFileAbs(const QString &relPath)
     const QString p = QString::fromUtf8(path ? path : "");
     if (path) bfree(path);
     return QFileInfo(p).absoluteFilePath();
-}
-
-// libcurl write callback
-static size_t curl_write_cb(char *ptr, size_t size, size_t nmemb, void *userdata)
-{
-    auto *buf = static_cast<std::string*>(userdata);
-    buf->append(ptr, size * nmemb);
-    return size * nmemb;
-}
-
-static bool http_get_string(const std::string &url, std::string &out, long *httpCode = nullptr)
-{
-    CURL *h = curl_easy_init();
-    if (!h) return false;
-    out.clear();
-
-    std::string ua = std::string(PLUGIN_NAME_STR) + "/" + PLUGIN_VERSION_STR;
-    curl_easy_setopt(h, CURLOPT_URL, url.c_str());
-    curl_easy_setopt(h, CURLOPT_FOLLOWLOCATION, 1L);
-    curl_easy_setopt(h, CURLOPT_USERAGENT, ua.c_str());
-    curl_easy_setopt(h, CURLOPT_WRITEFUNCTION, curl_write_cb);
-    curl_easy_setopt(h, CURLOPT_WRITEDATA, &out);
-    curl_easy_setopt(h, CURLOPT_TIMEOUT, 10L);
-
-    LOGI("[obs-weather] Fetching: %s", url.c_str());
-
-    CURLcode rc = curl_easy_perform(h);
-    long code = 0; curl_easy_getinfo(h, CURLINFO_RESPONSE_CODE, &code);
-    curl_easy_cleanup(h);
-
-    if (httpCode) *httpCode = code;
-
-    if (rc == CURLE_OK && (code / 100 == 2)) {
-        LOGI("[obs-weather] Fetch OK (HTTP %ld, %zu bytes)", code, out.size());
-        return true;
-    } else {
-        LOGW("[obs-weather] Fetch FAIL (rc=%d, HTTP %ld)", (int)rc, code);
-        return false;
-    }
-}
-
-// Build OpenWeather API URL
-static std::string build_ow_url(const WeatherSettings &s)
-{
-    // https://api.openweathermap.org/data/2.5/weather?lat=...&lon=...&appid=...&units=...&lang=...
-    QUrl u("https://api.openweathermap.org/data/2.5/weather");
-    QUrlQuery q;
-    q.addQueryItem("lat",   s.lat);
-    q.addQueryItem("lon",   s.lon);
-    q.addQueryItem("appid", s.apiKey);
-    q.addQueryItem("units", s.units);
-    q.addQueryItem("lang",  s.lang);
-    u.setQuery(q);
-    return u.toString(QUrl::FullyEncoded).toStdString();
-}
-
-// Fetch weather JSON and augment with timestamp + coords
-static bool fetch_weather_json(const WeatherSettings &s, QJsonDocument &outDoc)
-{
-    if (s.apiKey.isEmpty() || s.lat.isEmpty() || s.lon.isEmpty())
-        return false;
-
-    std::string body; long code = 0;
-    const std::string url = build_ow_url(s);
-    if (!http_get_string(url, body, &code)) {
-        // Already logged by http_get_string
-        return false;
-    }
-
-    const QJsonDocument doc = QJsonDocument::fromJson(QByteArray::fromStdString(body));
-    if (doc.isNull() || (!doc.isObject() && !doc.isArray())) {
-        LOGW("[obs-weather] Invalid JSON from OpenWeather");
-        return false;
-    }
-
-    QJsonObject root;
-    root["source"]     = QString("openweather");
-    root["fetched_at"] = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
-    root["lat"]        = s.lat;
-    root["lon"]        = s.lon;
-    root["units"]      = s.units;
-    root["lang"]       = s.lang;
-
-    if (doc.isObject()) {
-        root["data"] = doc.object();
-    } else if (doc.isArray()) {
-        root["data"] = QJsonValue(doc.array());
-    } else {
-        root["data"] = QJsonObject();
-    }
-
-    outDoc = QJsonDocument(root);
-    return true;
-}
-
-// Per-user writable base for runtime files (fallback when theme dir is read-only)
-static QString userCacheBase(const QString &themeId)
-{
-#if defined(_WIN32)
-    const char* appdata = std::getenv("APPDATA");
-    if (!appdata) return {};
-    return QDir::toNativeSeparators(QString::fromLocal8Bit(appdata))
-        + "/obs-studio/plugin_config/obs-weather-plugin/runtime/" + themeId;
-#elif defined(__APPLE__)
-    const char* home = std::getenv("HOME");
-    if (!home) return {};
-    return QString::fromLocal8Bit(home)
-        + "/Library/Application Support/obs-studio/plugin_config/obs-weather-plugin/runtime/" + themeId;
-#else
-    const char* home = std::getenv("HOME");
-    if (!home) return {};
-    return QString::fromLocal8Bit(home)
-        + "/.config/obs-studio/plugin_config/obs-weather-plugin/runtime/" + themeId;
-#endif
-}
-
-struct OutputTarget {
-    QString jsonPathAbs;  // main JSON the theme reads (./output.json)
-};
-
-// Choose output target: prefer alongside the theme; else per-user fallback.
-static OutputTarget choose_output_target(const QString &themeId)
-{
-    const QString themeDir = moduleFileAbs(QString("themes/%1").arg(themeId));
-    const QString primaryJson = QDir(themeDir).absoluteFilePath("output.json");
-
-    // Probe write permissions in theme dir
-    bool canWrite = false;
-    if (QDir().mkpath(themeDir)) {
-        QFile test(primaryJson + ".testwrite");
-        if (test.open(QIODevice::WriteOnly)) {
-            canWrite = true;
-            test.close();
-            QFile::remove(test.fileName());
-        }
-    }
-
-    OutputTarget t;
-    if (canWrite) {
-        t.jsonPathAbs = primaryJson;
-    } else {
-        const QString base = userCacheBase(themeId);
-        QDir().mkpath(base);
-        t.jsonPathAbs = QDir(base).absoluteFilePath("output.json");
-    }
-    return t;
 }
 
 // Atomic write (write tmp then rename)
@@ -206,7 +83,7 @@ static bool write_atomic_file(const QString &destPath, const QByteArray &bytes)
     f.flush();
     f.close();
 
-    QFile::remove(destPath); // Windows needs explicit remove before rename sometimes
+    QFile::remove(destPath); // Windows sometimes needs explicit remove before rename
     if (!QFile::rename(tmp, destPath)) {
         LOGW("[obs-weather] Rename failed: %s", destPath.toUtf8().constData());
         QFile::remove(tmp);
@@ -215,18 +92,73 @@ static bool write_atomic_file(const QString &destPath, const QByteArray &bytes)
     return true;
 }
 
-// Build pure HTTP URL: http://127.0.0.1:<port>/themes/<theme>/index.html
-static QString build_http_overlay_url(const WeatherSettings &s) {
-    const int portRunning = weather_server_port();
-    const int p = (portRunning > 0 ? portRunning : (s.webPort > 0 ? s.webPort : 8085));
-    const QString base = QString("http://127.0.0.1:%1").arg(p);
-    const QString idx  = QString("/themes/%1/index.html").arg(s.themeId);
-    return (base + idx);
+// Resolve themes root: user-selected folder or module data "themes" folder.
+static QString resolve_themes_root_abs(const WeatherSettings &s)
+{
+    if (!s.resourcesPath.trimmed().isEmpty()) {
+        const QString p = QFileInfo(s.resourcesPath.trimmed()).absoluteFilePath();
+        if (QFileInfo(p).isDir())
+            return p;
+    }
+    return moduleFileAbs("themes");
 }
 
-// -----------------------------------------------------------------------------
-// Public API
-// -----------------------------------------------------------------------------
+static QString resolve_theme_dir_abs(const WeatherSettings &s)
+{
+    const QString root = resolve_themes_root_abs(s);
+    return QDir(root).absoluteFilePath(s.themeId.isEmpty() ? QString("default") : s.themeId);
+}
+
+static QString resolve_theme_index_abs(const WeatherSettings &s)
+{
+    return QDir(resolve_theme_dir_abs(s)).absoluteFilePath("index.html");
+}
+
+static QString resolve_theme_manifest_abs(const WeatherSettings &s)
+{
+    return QDir(resolve_theme_dir_abs(s)).absoluteFilePath("manifest.ini");
+}
+
+static QString resolve_theme_config_abs(const WeatherSettings &s)
+{
+    return QDir(resolve_theme_dir_abs(s)).absoluteFilePath("config.json");
+}
+
+void write_theme_config_json(const WeatherSettings &s)
+{
+    QJsonObject cfg;
+    cfg["api_key"]    = s.apiKey;
+    cfg["location_mode"] = s.locationMode;
+    cfg["city"]       = s.city;
+    cfg["lat"]        = s.lat;
+    cfg["lon"]        = s.lon;
+    cfg["units"]      = s.units;
+    cfg["lang"]       = s.lang;
+    cfg["interval"]   = s.intervalSec;
+    cfg["updated_at"] = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
+
+    // Optional: merge theme-defined settings (theme-settings.json) as effective values.
+    // Theme JS can read them from config.json under the "theme" object.
+    {
+        const QString themeDir = resolve_theme_dir_abs(s);
+        const QString tsPath = theme_settings_path(themeDir);
+        QJsonObject tsRoot;
+        QString err;
+        if (theme_settings_load(tsPath, tsRoot, &err)) {
+            const QJsonObject eff = theme_settings_effective_values(tsRoot);
+            if (!eff.isEmpty())
+                cfg.insert("theme", eff);
+        }
+    }
+
+    const QJsonDocument doc(cfg);
+    const QByteArray bytes = doc.toJson(QJsonDocument::Compact);
+
+    const QString dest = resolve_theme_config_abs(s);
+    if (!write_atomic_file(dest, bytes)) {
+        LOGW("[obs-weather] Failed to write theme config.json (resources path must be writable): %s", dest.toUtf8().constData());
+    }
+}
 
 void apply_to_browser_source(const WeatherSettings &s)
 {
@@ -249,51 +181,99 @@ void apply_to_browser_source(const WeatherSettings &s)
         return;
     }
 
-    // Ensure we have a valid output.json path (write-side location)
-    (void)choose_output_target(s.themeId);
+    const QString indexAbs = resolve_theme_index_abs(s);
+    const QString manifestAbs = resolve_theme_manifest_abs(s);
+    if (!QFileInfo(indexAbs).exists()) {
+        LOGW("[obs-weather] Theme index.html not found: %s", indexAbs.toUtf8().constData());
+        obs_source_release(src);
+        return;
+    }
+    if (!QFileInfo(manifestAbs).exists()) {
+        LOGW("[obs-weather] Theme manifest.ini not found (theme is invalid by spec): %s", manifestAbs.toUtf8().constData());
+        obs_source_release(src);
+        return;
+    }
 
-    const QString httpUrl = build_http_overlay_url(s); // no query params
+    // Theme owns styling + OpenWeather fetch. We only write config.json.
+    write_theme_config_json(s);
 
     obs_data_t *settings = obs_source_get_settings(src);
-    obs_data_set_bool(settings, "is_local_file", false);
-    obs_data_set_string(settings, "url", httpUrl.toUtf8().constData());
+    obs_data_set_bool(settings, "is_local_file", true);
+    obs_data_set_string(settings, "local_file", indexAbs.toUtf8().constData());
+    // Clear URL to avoid confusion (Browser Source ignores it when local file is enabled)
+    obs_data_set_string(settings, "url", "");
     obs_source_update(src, settings);
     obs_data_release(settings);
+
+    // Force immediate reload so the new local file + config is visible right away.
+    refresh_browser_source(src);
     obs_source_release(src);
 
-    LOGI("[obs-weather] Browser Source '%s' -> %s",
-         s.browserSourceName.toUtf8().constData(), httpUrl.toUtf8().constData());
+    LOGI("[obs-weather] Browser Source '%s' -> local file: %s",
+         s.browserSourceName.toUtf8().constData(), indexAbs.toUtf8().constData());
 }
 
 void save_and_apply(WeatherSettings &s)
 {
-    // Persist settings and set Browser Source URL (pure HTTP)
     ws_save(s);
     apply_to_browser_source(s);
 }
 
-// Timer-driven: refresh location (if enabled), fetch weather, write ONLY output.json
+// Timer-driven: refresh location (if enabled), write ONLY config.json
 void weather_tick(WeatherSettings &s)
 {
-    // 1) Refresh location if auto-locate is enabled
-    if (ws_refresh_location_if_enabled(s.lat, s.lon)) {
-        ws_save(s); // persist new coordinates for UI/next runs
-        // No need to reset Browser Source: HTTP URL stays the same.
-    }
-
-    // 2) Fetch weather JSON
-    QJsonDocument doc;
-    if (!fetch_weather_json(s, doc)) {
-        // Keep last data; overlay will continue showing previous values.
+    // Auto-detect location ONLY.
+    // IMPORTANT: never block the OBS/Qt UI thread. Location detection may do network I/O.
+    if (!ws_auto_location_enabled())
         return;
-    }
 
-    // 3) Decide output path (same logic as when we applied)
-    const OutputTarget tgt = choose_output_target(s.themeId);
+    if (g_autoLocInFlight.exchange(true))
+        return; // don't overlap requests
 
-    // 4) Write JSON atomically (ONLY JSON; no JS)
-    const QByteArray jsonBytes = doc.toJson(QJsonDocument::Compact);
-    if (!write_atomic_file(tgt.jsonPathAbs, jsonBytes)) {
-        LOGW("[obs-weather] Failed to write %s", tgt.jsonPathAbs.toUtf8().constData());
-    }
+    WeatherSettings *sp = &s;
+
+    std::thread([sp] {
+        QString la, lo, label;
+        const bool ok = ws_auto_locate_now(la, lo, &label);
+
+        QMetaObject::invokeMethod(QCoreApplication::instance(), [sp, ok, la, lo, label] {
+            g_autoLocInFlight.store(false);
+
+            if (!ok || !ws_auto_location_enabled())
+                return;
+
+            const bool changed = (la != sp->lat) || (lo != sp->lon) || (!label.isEmpty() && label != sp->city);
+            if (!changed)
+                return;
+
+            sp->locationMode = "coords";
+            sp->lat = la;
+            sp->lon = lo;
+            if (!label.isEmpty())
+                sp->city = label;
+
+            ws_save(*sp);
+            write_theme_config_json(*sp);
+
+            // Keep dock UI in sync (block signals to avoid feedback loops)
+            auto &c = ctx();
+            c.uiUpdating = true;
+            if (c.latEdit) {
+                QSignalBlocker b(*c.latEdit);
+                c.latEdit->setText(la);
+            }
+            if (c.lonEdit) {
+                QSignalBlocker b(*c.lonEdit);
+                c.lonEdit->setText(lo);
+            }
+            if (c.cityEdit && !label.isEmpty()) {
+                QSignalBlocker b(*c.cityEdit);
+                c.cityEdit->setText(label);
+            }
+            if (c.cityStatus && !label.isEmpty())
+                c.cityStatus->setText(QString("Auto-detect: %1\nlat=%2, lon=%3").arg(label, la, lo));
+            c.uiUpdating = false;
+        },
+        Qt::QueuedConnection);
+    }).detach();
 }

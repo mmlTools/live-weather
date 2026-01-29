@@ -4,10 +4,10 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/common/bootstrap.cmake" NO_POLICY_SCO
 
 # ---- Defaults for name/version if not provided on the command line ----
 if(NOT DEFINED _name)
-  set(_name "obs-weather-plugin")
+  set(_name "live-weather")
 endif()
 if(NOT DEFINED _version)
-  set(_version "1.0.0")
+  set(_version "3.0.0")
 endif()
 
 project(${_name} VERSION ${_version} LANGUAGES C CXX)
@@ -16,7 +16,6 @@ project(${_name} VERSION ${_version} LANGUAGES C CXX)
 option(ENABLE_FRONTEND_API   "Use obs-frontend-api for UI functionality" ON)
 option(ENABLE_QT             "Use Qt functionality (dock + settings dialog)" ON)
 option(EMBED_DEFAULT_ASSETS  "Embed default theme/locale into the plugin"  ON)
-option(ENABLE_HTTP_SERVER    "Serve themes/output over http://127.0.0.1:<port>" ON)
 
 include(compilerconfig)
 include(defaults)
@@ -55,7 +54,8 @@ endif()
 
 target_include_directories(${CMAKE_PROJECT_NAME}
   PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    # Headers live under src/include in this project.
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/include
 )
 
 # ---------- libobs ----------
@@ -98,30 +98,28 @@ if(ENABLE_QT)
   target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE ENABLE_QT=1)
 endif()
 
-# ---------- Embedded HTTP server (cpp-httplib single header) ----------
-if(ENABLE_HTTP_SERVER)
-  target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE ENABLE_HTTP_SERVER=1)
-  target_include_directories(${CMAKE_PROJECT_NAME}
-    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party  # where httplib.h lives
-  )
-  # IMPORTANT: do NOT define CPPHTTPLIB_OPENSSL_SUPPORT here
-  if(WIN32)
-    target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE ws2_32)
-  endif()
-endif()
 
 # ---------- Sources ----------
 set(OBS_WEATHER_CORE_SRC
+  # Core
   src/plugin.cpp
   src/weather_state.cpp
+  src/theme_settings.cpp
   src/weather_config.cpp
-  src/weather_url.cpp
   src/weather_apply.cpp
   src/weather_themes.cpp
   src/seed_defaults.cpp
-
-  # Auto-location helper
   src/weather_location.cpp
+
+  # Headers (for IDEs; harmless for build)
+  src/include/weather_common.hpp
+  src/include/theme_settings.hpp
+  src/include/weather_state.hpp
+  src/include/weather_config.hpp
+  src/include/weather_apply.hpp
+  src/include/weather_themes.hpp
+  src/include/weather_location.hpp
+  src/include/seed_defaults.hpp
 )
 
 if(WIN32)
@@ -131,20 +129,11 @@ if(WIN32)
   )
 endif()
 
-if(ENABLE_HTTP_SERVER)
-  list(APPEND OBS_WEATHER_CORE_SRC
-    src/server.cpp
-  )
-endif()
 
 if(ENABLE_QT)
   list(APPEND OBS_WEATHER_CORE_SRC
-    src/weather_settings_dialog.cpp
     src/weather_dock.cpp
-  )
-  list(APPEND OBS_WEATHER_CORE_SRC
-    include/weather_settings_dialog.hpp
-    include/weather_location.hpp
+    src/include/weather_dock.hpp
   )
 endif()
 
@@ -183,6 +172,7 @@ if(EMBED_DEFAULT_ASSETS)
     "${CMAKE_CURRENT_SOURCE_DIR}/data/themes/default/index.html"
     "${CMAKE_CURRENT_SOURCE_DIR}/data/themes/default/style.css"
     "${CMAKE_CURRENT_SOURCE_DIR}/data/themes/default/script.js"
+    "${CMAKE_CURRENT_SOURCE_DIR}/data/themes/default/theme-settings.json"
     "${CMAKE_CURRENT_SOURCE_DIR}/data/themes/default/manifest.ini"
     "${CMAKE_CURRENT_SOURCE_DIR}/data/locale/en-US.ini"
     "${CMAKE_CURRENT_SOURCE_DIR}/data/locale/ro-RO.ini"

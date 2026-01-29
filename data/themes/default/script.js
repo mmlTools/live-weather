@@ -1,239 +1,380 @@
-(() => {
-  "use strict";
+/**
+ * OBS Weather (HUD Theme)
+ *
+ * Goals:
+ * - Keep the UI in sync with changes to config.json AND theme-settings.json
+ * - Apply theme variables live (colors, opacity, radius, font sizes)
+ * - Provide an optional live clock (local or IANA timezone)
+ */
 
-  const jsonUrl   = "./output.json";
-  const refreshMs = 10000;          // 10s default; weather is fine at 10–60s
-  const scopeSel  = "[data-ow-scope]";
+let weatherTimer = null;
+let lastInterval = null;
+let lastCfgSig = '';
+let lastThemeSig = '';
+let clockTimer = null;
 
-  // ========== Mustache-style filters ==========
-  const MUSTACHE = /{{\s*([^}|]+)\s*(?:\|\s*([a-zA-Z_][\w-]*)(?:\(([^)]*)\))?)?\s*}}/g;
-  const filters = {
-    round: (v) => { const n = Number(v); return Number.isFinite(n) ? Math.round(n) : v; },
-    floor: (v) => { const n = Number(v); return Number.isFinite(n) ? Math.floor(n) : v; },
-    ceil:  (v) => { const n = Number(v); return Number.isFinite(n) ? Math.ceil(n) : v; },
-    upper: (v) => (v == null ? "" : String(v).toUpperCase()),
-    lower: (v) => (v == null ? "" : String(v).toLowerCase()),
-    capital: (v) => (v == null ? "" : String(v).replace(/^\w/, c => c.toUpperCase())),
-    suffix: (v, arg) => (v == null || v === "" ? "" : `${v}${arg || ""}`),
-    prefix: (v, arg) => (v == null || v === "" ? "" : `${arg || ""}${v}`),
-    default: (v, arg) => (v == null || v === "" ? (arg ?? "—") : v),
-  };
-  function applyFilters(value, fname, rawArgs) {
-    if (!fname) return value;
-    const f = filters[fname];
-    if (!f) return value;
-    let arg;
-    if (rawArgs) {
-      const m = rawArgs.trim().match(/^(?:'([^']*)'|"([^"]*)"|(.+))$/);
-      arg = m ? (m[1] ?? m[2] ?? m[3]) : rawArgs;
-    }
-    return f(value, arg);
+// ---------- DOM helpers ----------
+
+function qsAll(sel) {
+  return Array.from(document.querySelectorAll(sel));
+}
+
+function setParam(key, value) {
+  const els = qsAll(`[data-obs-param="${key}"]`);
+  for (const el of els) {
+    el.textContent = (value ?? '').toString();
   }
-  function renderString(tpl, ctx) {
-    return tpl.replace(MUSTACHE, (_, key, fname, rawArgs) => {
-      const k = key.trim();
-      const v = Object.prototype.hasOwnProperty.call(ctx, k) ? ctx[k] : "";
-      return String(applyFilters(v, fname, rawArgs));
+}
+
+function setHidden(key, hidden) {
+  const els = qsAll(`[data-obs-param="${key}"]`);
+  for (const el of els) {
+    el.hidden = !!hidden;
+  }
+}
+
+function setCssVar(name, value) {
+  document.documentElement.style.setProperty(name, value);
+}
+
+// ---------- Fetch helpers ----------
+
+async function fetchJson(path) {
+  try {
+    const cacheBuster = `?t=${Date.now()}`;
+    const res = await fetch(path + cacheBuster, {
+      cache: 'no-store',
+      headers: { 'Pragma': 'no-cache', 'Cache-Control': 'no-cache' }
     });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
   }
+}
 
-  // ========== Template capture (only nodes with {{…}}) ==========
-  const scopeCache = new WeakMap();
-  function captureScope(root) {
-    if (root.hasAttribute("data-ow-bound")) return scopeCache.get(root);
-    const textNodes = [];
-    const attrNodes = []; // { el, name, tpl }
+async function readConfig() {
+  return await fetchJson('config.json');
+}
 
-    (function walk(n) {
-      if (n.nodeType === Node.TEXT_NODE) {
-        const t = n.nodeValue || "";
-        if (t.includes("{{")) textNodes.push({ node: n, tpl: t });
-        return;
+async function readThemeSettings() {
+  // Optional file. If it doesn't exist, return null.
+  return await fetchJson('theme-settings.json');
+}
+
+function stableSig(obj) {
+  try {
+    // Order-independent signature: JSON stringify after stable key sort.
+    const sorter = (v) => {
+      if (Array.isArray(v)) return v.map(sorter);
+      if (v && typeof v === 'object') {
+        const out = {};
+        for (const k of Object.keys(v).sort()) out[k] = sorter(v[k]);
+        return out;
       }
-      if (n.nodeType !== Node.ELEMENT_NODE) return;
-
-      for (const a of Array.from(n.attributes)) {
-        if (a.value && a.value.includes("{{")) {
-          attrNodes.push({ el: n, name: a.name, tpl: a.value });
-        }
-      }
-      for (const c of Array.from(n.childNodes)) walk(c);
-    })(root);
-
-    const cache = { textNodes, attrNodes };
-    scopeCache.set(root, cache);
-    root.setAttribute("data-ow-bound", "");
-    return cache;
-  }
-
-  function renderScope(root, ctx) {
-    const cache = captureScope(root);
-    // text nodes
-    for (const { node, tpl } of cache.textNodes) {
-      const next = renderString(tpl, ctx);
-      if (node.nodeValue !== next) node.nodeValue = next;
-    }
-    // attributes
-    for (const { el, name, tpl } of cache.attrNodes) {
-      const next = renderString(tpl, ctx);
-      if (el.getAttribute(name) !== next) el.setAttribute(name, next);
-    }
-  }
-
-  // ========== Helpers & context builder ==========
-  function unitSuffixTemperature(u) { return u === "imperial" ? "°F" : u === "standard" ? " K" : "°C"; }
-  function unitSuffixWind(u) { return u === "imperial" ? "mph" : "m/s"; }
-  const iconUrl = (code) => (code ? `https://openweathermap.org/img/wn/${code}@2x.png` : "");
-  const safeRound = (v) => (v == null || Number.isNaN(Number(v)) ? "" : Math.round(Number(v)));
-  const titleCase = (s) => (!s ? "" : String(s).replace(/^\w/, c => c.toUpperCase()));
-
-  // flatten everything into ctx (primitives only)
-  function flattenTo(ctx, obj, prefix = "") {
-    if (!obj || typeof obj !== "object") return;
-    if (Array.isArray(obj)) {
-      obj.forEach((v, i) => flattenTo(ctx, v, prefix ? `${prefix}${i}_` : `${i}_`));
-      return;
-    }
-    for (const [k, v] of Object.entries(obj)) {
-      const key = prefix ? `${prefix}${k}` : k;
-      if (v && typeof v === "object") {
-        flattenTo(ctx, v, `${key}_`);
-      } else {
-        ctx[key] = v;
-      }
-    }
-  }
-
-  function dateFromUnixWithOffset(unixSec, tzOffsetSec) {
-    if (!Number.isFinite(unixSec)) return null;
-    const local = new Date(unixSec * 1000);
-    if (!Number.isFinite(tzOffsetSec)) return local;
-    const utcMs = local.getTime() + local.getTimezoneOffset() * 60000;
-    return new Date(utcMs + tzOffsetSec * 1000);
-  }
-  function hhmm(d) {
-    if (!d) return "";
-    const h = String(d.getHours()).padStart(2, "0");
-    const m = String(d.getMinutes()).padStart(2, "0");
-    return `${h}:${m}`;
-  }
-
-  function buildContext(api) {
-    const units = (api?.units || "metric").toLowerCase();
-    const data  = api?.data || {};
-    const main  = data.main || {};
-    const wind  = data.wind || {};
-    const w     = Array.isArray(data.weather) ? data.weather[0] : null;
-    const sys   = data.sys || {};
-    const tzSec = data.timezone;
-
-    const ctx = {
-      // aliases (friendly)
-      units,
-      city: data.name || (api?.lat != null && api?.lon != null ? `${api.lat}, ${api.lon}` : ""),
-      country: sys.country || "",
-      lat: api?.lat ?? "",
-      lon: api?.lon ?? "",
-
-      temp: main.temp ?? "",
-      temp_round: safeRound(main.temp),
-      temp_unit: unitSuffixTemperature(units),
-
-      humidity: main.humidity ?? "",
-      wind_speed: wind.speed ?? "",
-      wind_speed_round: safeRound(wind.speed),
-      wind_unit: unitSuffixWind(units),
-
-      cond_main: w?.main || "",
-      cond_desc: w?.description || "",
-      cond_desc_cap: titleCase(w?.description || ""),
-      icon_code: w?.icon || "",
-      icon_url: iconUrl(w?.icon || ""),
-
-      wind_line: "",
-      hum_line: "",
-      timezone: Number.isFinite(tzSec) ? tzSec : "",
-      error: ""
+      return v;
     };
+    return JSON.stringify(sorter(obj));
+  } catch {
+    return '';
+  }
+}
 
-    ctx.temp_fmt = ctx.temp_round !== "" ? `${ctx.temp_round}${ctx.temp_unit}` : "";
-    ctx.wind_line = ctx.wind_speed_round !== "" ? `Wind ${ctx.wind_speed_round} ${ctx.wind_unit}` : "Wind —";
-    ctx.hum_line  = ctx.humidity !== "" ? `Humidity ${ctx.humidity}%` : "Humidity —";
+// ---------- Theme value resolution ----------
 
-    // sunrise/sunset
-    const sunrise = sys.sunrise;
-    const sunset  = sys.sunset;
-    ctx.sunrise_unix = sunrise ?? "";
-    ctx.sunset_unix  = sunset ?? "";
-    const sunriseLocal = dateFromUnixWithOffset(sunrise, tzSec);
-    const sunsetLocal  = dateFromUnixWithOffset(sunset, tzSec);
-    ctx.sunrise_local = sunriseLocal ? sunriseLocal.toISOString() : "";
-    ctx.sunset_local  = sunsetLocal ? sunsetLocal.toISOString() : "";
-    ctx.sunrise_hm    = hhmm(sunriseLocal);
-    ctx.sunset_hm     = hhmm(sunsetLocal);
+function isEmpty(v) {
+  return v === null || v === undefined || v === '';
+}
 
-    // FULL FLATTEN: expose every primitive from api + data tree
-    flattenTo(ctx, { units: api?.units, lat: api?.lat, lon: api?.lon }, "");
-    flattenTo(ctx, { data }, "data_"); // yields keys like data_sys_country, data_wind_deg, data_weather_0_icon …
+function normalizeThemeVal(v) {
+  // Accept either primitives (string/number/bool) or field objects {default,value,...}
+  if (v && typeof v === 'object' && (Object.prototype.hasOwnProperty.call(v, 'value') || Object.prototype.hasOwnProperty.call(v, 'default'))) {
+    const val = Object.prototype.hasOwnProperty.call(v, 'value') ? v.value : undefined;
+    const def = Object.prototype.hasOwnProperty.call(v, 'default') ? v.default : undefined;
+    return isEmpty(val) ? def : val;
+  }
+  return v;
+}
 
-    return ctx;
+function resolveThemeField(field) {
+  // field shape: { default, value, type, ... }
+  if (!field || typeof field !== 'object') return undefined;
+  return isEmpty(field.value) ? field.default : field.value;
+}
+
+function buildThemeEffective(themeSettingsJson, themeFromConfig) {
+  // Priority:
+  // 1) cfg.theme overrides (if present)
+  // 2) theme-settings.json resolved values
+  //
+  // Note: cfg.theme may contain either:
+  // - effective primitives (string/number/bool)
+  // - or full field objects {type,label,default,value,...}
+  // We normalize both.
+
+  const eff = {};
+  if (themeFromConfig && typeof themeFromConfig === 'object') {
+    for (const [k, v] of Object.entries(themeFromConfig)) {
+      const nv = normalizeThemeVal(v);
+      if (nv !== undefined) eff[k] = nv;
+    }
   }
 
-  // ========== Scheduler: no overlap, backoff, pause when hidden ==========
-  let hydrated = false;
-  let lastCtx = null;
-  let controller = null;
-  let nextDelay = refreshMs;
-  const maxDelay = 120000; // 2 min
+  if (themeSettingsJson && typeof themeSettingsJson === 'object') {
+    for (const [k, field] of Object.entries(themeSettingsJson)) {
+      // If cfg.theme didn't provide it (or provided an unusable object), resolve from theme-settings.json
+      if (eff[k] === undefined) eff[k] = resolveThemeField(field);
+      else eff[k] = normalizeThemeVal(eff[k]);
+    }
+  }
+  return eff;
+}
 
-  function reveal() {
-    if (hydrated) return;
-    document.querySelectorAll(scopeSel).forEach(el => el.setAttribute("data-ow-ready",""));
-    hydrated = true;
+
+function clamp01(n) {
+  const x = Number(n);
+  if (!Number.isFinite(x)) return 0;
+  return Math.max(0, Math.min(1, x));
+}
+
+function parseHexColorToRgba(hex) {
+  // Supports:
+  // - #RGB, #RRGGBB
+  // - #RGBA, #RRGGBBAA
+  // - #AARRGGBB (common in some tooling; detected by length 9 and alpha-first)
+  if (typeof hex !== 'string') return null;
+  let h = hex.trim();
+  if (!h.startsWith('#')) return null;
+  h = h.slice(1);
+
+  const to255 = (s) => parseInt(s, 16);
+
+  if (h.length === 3) {
+    const r = to255(h[0] + h[0]);
+    const g = to255(h[1] + h[1]);
+    const b = to255(h[2] + h[2]);
+    return { r, g, b, a: 255 };
   }
 
-  function renderAll(ctx) {
-    const roots = document.querySelectorAll(scopeSel);
-    if (roots.length) roots.forEach(r => renderScope(r, ctx));
-    else renderScope(document.body, ctx);
+  if (h.length === 4) {
+    const r = to255(h[0] + h[0]);
+    const g = to255(h[1] + h[1]);
+    const b = to255(h[2] + h[2]);
+    const a = to255(h[3] + h[3]);
+    return { r, g, b, a };
   }
 
-  function schedule(fn, delay) {
-    return setTimeout(fn, delay);
+  if (h.length === 6) {
+    const r = to255(h.slice(0, 2));
+    const g = to255(h.slice(2, 4));
+    const b = to255(h.slice(4, 6));
+    return { r, g, b, a: 255 };
   }
 
-  function loop() {
-    if (document.hidden) { schedule(loop, Math.min(nextDelay * 2, maxDelay)); return; }
+  if (h.length === 8) {
+    // Heuristic:
+    // - If it looks like AARRGGBB (alpha-first) we accept that.
+    // - Otherwise treat as RRGGBBAA.
+    // We pick AARRGGBB if the first byte is very low/high and the last byte looks like a color channel.
+    const aFirst = to255(h.slice(0, 2));
+    const rr = to255(h.slice(2, 4));
+    const gg = to255(h.slice(4, 6));
+    const bb = to255(h.slice(6, 8));
 
-    if (controller) controller.abort();
-    controller = new AbortController();
+    const rFirst = to255(h.slice(0, 2));
+    const gFirst = to255(h.slice(2, 4));
+    const bFirst = to255(h.slice(4, 6));
+    const aLast = to255(h.slice(6, 8));
 
-    fetch(jsonUrl + `?t=${Date.now()}`, { cache: "no-store", signal: controller.signal })
-      .then(res => { if (!res.ok) throw new Error(String(res.status)); return res.json(); })
-      .then(j => {
-        const ctx = buildContext(j);
-        lastCtx = ctx;
-        requestAnimationFrame(() => { renderAll(ctx); reveal(); });
-        nextDelay = refreshMs; // reset backoff on success
-      })
-      .catch(() => {
-        const ctx = Object.assign({}, lastCtx || {}, { error: "Read error" });
-        requestAnimationFrame(() => { renderAll(ctx); reveal(); });
-        nextDelay = Math.min(nextDelay * 2, maxDelay); // exponential backoff
-      })
-      .finally(() => {
-        schedule(loop, nextDelay);
-      });
+    // If user gives #FFFFFFFF, both interpretations are identical.
+    // Prefer AARRGGBB when alpha-first is more plausible.
+    const alphaFirstPlausible = (aFirst <= 64 || aFirst >= 192);
+    if (alphaFirstPlausible) {
+      return { r: rr, g: gg, b: bb, a: aFirst };
+    }
+    return { r: rFirst, g: gFirst, b: bFirst, a: aLast };
   }
 
-  // ========== Boot ==========
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => {
-      document.querySelectorAll(scopeSel).forEach(captureScope);
-      loop();
-    });
-  } else {
-    document.querySelectorAll(scopeSel).forEach(captureScope);
-    loop();
+  return null;
+}
+
+function rgbaCss({ r, g, b, a }, alphaMul = 1) {
+  const a01 = clamp01((a / 255) * alphaMul);
+  return `rgba(${r},${g},${b},${a01.toFixed(3)})`;
+}
+
+function applyThemeVars(themeEff) {
+  // Background
+  const bgHex = themeEff.bgcolor;
+  const bgOpacity = Number(themeEff.bgopacity);
+  const bgOpacityMul = Number.isFinite(bgOpacity) ? clamp01(bgOpacity / 100) : 0.85;
+  const bg = parseHexColorToRgba(bgHex || '#101218');
+  if (bg) setCssVar('--bg', rgbaCss(bg, bgOpacityMul));
+
+  // Text
+  const fg = parseHexColorToRgba(themeEff.textcolor || '#FFFFFFFF');
+  if (fg) setCssVar('--fg', rgbaCss(fg, 1));
+
+  // Radius
+  const radius = Number(themeEff.cardRadius);
+  if (Number.isFinite(radius)) setCssVar('--radius', `${Math.max(0, radius)}px`);
+
+  // Font sizes
+  const baseFs = Number(themeEff.textSize);
+  const tempFs = Number(themeEff.tempSize);
+  if (Number.isFinite(baseFs)) setCssVar('--base-fs', `${Math.max(10, baseFs)}px`);
+  if (Number.isFinite(tempFs)) setCssVar('--temp-fs', `${Math.max(24, tempFs)}px`);
+}
+
+// ---------- Weather / units ----------
+
+function unitsMeta(units) {
+  if (units === 'imperial') return { tempUnit: '°F', windUnit: 'mph' };
+  if (units === 'metric') return { tempUnit: '°C', windUnit: 'm/s' };
+  return { tempUnit: 'K', windUnit: 'm/s' };
+}
+
+function fmtUpdated(date) {
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  const ss = String(date.getSeconds()).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
+}
+
+async function fetchWeather(cfg) {
+  if (!cfg?.api_key || !cfg?.lat || !cfg?.lon) return null;
+
+  const u = new URL('https://api.openweathermap.org/data/2.5/weather');
+  u.searchParams.set('lat', cfg.lat);
+  u.searchParams.set('lon', cfg.lon);
+  u.searchParams.set('appid', cfg.api_key);
+  if (cfg.units) u.searchParams.set('units', cfg.units);
+  if (cfg.lang) u.searchParams.set('lang', cfg.lang);
+
+  try {
+    const res = await fetch(u.toString(), { cache: 'no-store' });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
   }
+}
+
+function setIcon(iconCode) {
+  const img = document.querySelector('.ow-icon');
+  if (!img) return;
+  if (!iconCode) {
+    img.removeAttribute('src');
+    img.style.opacity = '0';
+    return;
+  }
+  img.style.opacity = '1';
+  img.src = `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+}
+
+async function updateWeatherUI(cfg) {
+  const meta = unitsMeta(cfg.units);
+  setParam('temp_unit', meta.tempUnit);
+  setParam('wind_unit', meta.windUnit);
+
+  const data = await fetchWeather(cfg);
+  if (!data) {
+    setParam('city', 'Weather fetch failed');
+    return;
+  }
+
+  setParam('city', data?.name ?? '--');
+  setParam('condition', data?.weather?.[0]?.description ?? '--');
+  setParam('temp', Math.round(data?.main?.temp ?? 0));
+  setParam('feels_like', Math.round(data?.main?.feels_like ?? 0));
+  setParam('humidity', Math.round(data?.main?.humidity ?? 0));
+  setParam('wind', data?.wind?.speed ?? '--');
+  setParam('updated', fmtUpdated(new Date()));
+
+  setIcon(data?.weather?.[0]?.icon);
+}
+
+// ---------- Clock ----------
+
+function startClock(themeEff) {
+  if (clockTimer) {
+    clearInterval(clockTimer);
+    clockTimer = null;
+  }
+
+  const enabled = !!themeEff.clock;
+  setHidden('clock', !enabled);
+  if (!enabled) return;
+
+  const format = (themeEff.clockFormat === '24') ? '24' : '12';
+  const tz = (typeof themeEff.timezone === 'string' && themeEff.timezone.trim()) ? themeEff.timezone.trim() : 'Local';
+
+  const opts = {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: format === '12'
+  };
+  if (tz !== 'Local') opts.timeZone = tz;
+
+  const fmt = new Intl.DateTimeFormat(undefined, opts);
+
+  const tick = () => {
+    try {
+      setParam('clock', fmt.format(new Date()));
+    } catch {
+      // Invalid timezone string → fall back to local
+      const localFmt = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', hour12: format === '12' });
+      setParam('clock', localFmt.format(new Date()));
+    }
+  };
+
+  tick();
+  clockTimer = setInterval(tick, 1000);
+}
+
+// ---------- Lifecycle ----------
+
+function startWeatherCycle(seconds, cfg) {
+  if (weatherTimer) clearInterval(weatherTimer);
+  const ms = Math.max(Number(seconds) || 1, 1) * 1000;
+
+  // Immediate
+  updateWeatherUI(cfg);
+
+  // Interval
+  weatherTimer = setInterval(() => updateWeatherUI(cfg), ms);
+}
+
+async function monitor() {
+  // 1) Read config + theme settings
+  const [cfg, themeSettings] = await Promise.all([readConfig(), readThemeSettings()]);
+  if (!cfg) return;
+
+  const cfgSig = stableSig(cfg);
+  const themeSig = stableSig(themeSettings);
+
+  // 2) Theme application (either file changed or cfg.theme changed)
+  const themeEff = buildThemeEffective(themeSettings, cfg.theme);
+  const effSig = stableSig(themeEff);
+
+  if (themeSig !== lastThemeSig || effSig !== lastCfgSig) {
+    applyThemeVars(themeEff);
+    startClock(themeEff);
+    lastThemeSig = themeSig;
+    lastCfgSig = effSig;
+  }
+
+  // 3) Weather timer management (interval changes)
+  const currentInterval = Number(cfg.interval) || 15;
+  if (currentInterval !== lastInterval) {
+    lastInterval = currentInterval;
+    startWeatherCycle(currentInterval, cfg);
+  }
+}
+
+// --- Boot ---
+(function boot() {
+  // Poll files for changes (Browser Source local file behaves like a small webapp)
+  setInterval(monitor, 1000);
+  monitor();
 })();
