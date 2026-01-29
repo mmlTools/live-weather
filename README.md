@@ -1,57 +1,98 @@
 # 🌤️ OBS Weather Plugin
 
-> **Bring live weather updates directly into your stream — powered by [OpenWeatherMap](https://openweathermap.org/) and your creativity.**
+> **Real‑time weather widgets for OBS Studio — powered by OpenWeather and rendered with fully configurable, theme‑driven overlays.**
 
-The **OBS Weather Plugin** adds a fully customizable **weather overlay** to OBS Studio or Streamlabs Desktop, letting you show **real-time temperature, conditions, and icons** right on your broadcast.  
-It’s designed for **streamers**, **content creators**, and **digital signage** users who want a professional, dynamic weather display — with **zero coding required.**
+The **OBS Weather Plugin** provides live weather data (temperature, conditions, icons, forecasts) and renders them using **HTML/CSS/JS themes** directly in OBS via Browser Sources.  
+Themes are now **dynamically configurable** through a JSON‑driven settings system, allowing creators to customize colors, layout, behavior, and logic without touching code.
 
 ---
 
 ## ✨ Key Features
 
-| 🌎 Feature                 | Description                                                      |
-| -------------------------- | ---------------------------------------------------------------- |
-| **Live Weather Data**      | Fetches current weather from OpenWeatherMap API.                 |
-| **Custom Themes**          | Choose or create your own display style (fonts, layout, colors). |
-| **Auto-Location**          | Automatically detects your city (Windows GPS or IP lookup).      |
-| **Multi-Platform Support** | Works seamlessly on Windows, macOS, and Ubuntu.                  |
-| **Browser Source Sync**    | Instantly applies updates to your selected Browser Source.       |
-| **Open Source**            | 100% free and community-driven — no paywalls, no telemetry.      |
+| Feature | Description |
+|--------|-------------|
+| 🌎 Live Weather Data | Real‑time conditions from OpenWeather API. |
+| 🎨 Theme Engine | Fully customizable HTML/CSS/JS overlay themes. |
+| ⚙️ Theme Settings UI | Automatic settings dialog generated from `theme-settings.json`. |
+| 🔁 Live Reload | Changes instantly reflected in Browser Source (local file mode). |
+| 📍 Auto Location | City via GPS (Windows) or IP fallback. |
+| 🖥️ Cross‑Platform | Windows, macOS, Linux (Qt 6 + CMake). |
+| 🧩 OBS Native | Integrated dock + browser source binding. |
+| 🧠 No Coding Required | End‑users configure visuals via UI sliders, pickers, and toggles. |
 
 ---
 
 ## 🧠 How It Works
 
-Once installed, the plugin adds a new **“Weather” dock** in OBS Studio.  
-You simply:
+1. The plugin fetches weather data from **OpenWeather**.
+2. Data is injected into **local HTML themes** loaded by OBS Browser Source.
+3. Each theme may define a `theme-settings.json` file.
+4. If present, a ⚙️ **Theme Settings** button appears.
+5. A dynamic dialog is generated from the JSON schema.
+6. Values are saved back and applied live using:
+   - HTML `data-*` attributes
+   - JavaScript runtime bindings
+   - CSS variables
 
-1. Enter your **OpenWeatherMap API key** (free to create).
-2. Choose your **location** (manual or auto-detect).
-3. Select your **theme**.
-4. Pick the **Browser Source** you want to use.
+No local webserver is used. All rendering is done via OBS **local file browser source mode**.
 
-The plugin will generate and update a `weather/output.json` and `output.js` file periodically — your overlay page reads from these in real-time. 🌈
+---
+
+## ⚙️ Theme Settings System
+
+Themes can expose editable parameters using `theme-settings.json`:
+
+```json
+{
+  "bgcolor": {
+    "type": "color",
+    "label": "Background Color",
+    "default": "#00000000",
+    "value": null
+  },
+  "clock": {
+    "type": "bool",
+    "label": "Show Clock",
+    "default": true,
+    "value": null
+  }
+}
+```
+
+Supported types:
+
+- `color` – color picker
+- `range` – slider
+- `number` – numeric input
+- `string` / `text` – text input
+- `bool` – checkbox
+- `select` – dropdown with options
+
+Value resolution:
+```
+effective = value ?? default
+```
 
 ---
 
 ## 🖼️ Example Overlay
 
-![OBS Weather Plugin Example Overlay](docs/screenshot-overlay.webp)
+![OBS Weather Widget](docs/screenshot-overlay.webp)
 
 ---
 
-## ⚙️ Build Environments
+## 🧩 OBS Integration
 
-| Platform     | Compiler / IDE              | Notes                                        |
-| ------------ | --------------------------- | -------------------------------------------- |
-| Windows      | Visual Studio 17 2022       | Uses MSBuild                                 |
-| macOS        | Xcode 16.0                  | Supports macOS 12+                           |
-| Ubuntu 24.04 | GCC 13 + Ninja + pkg-config | Requires `build-essential` and `qtbase6-dev` |
-| CMake        | 3.28+ recommended           | Used for all platforms                       |
+After installation:
+
+- A **Weather Dock** appears under: `View → Docks → Weather`
+- Themes are loaded from: `/data/themes/`
+- Browser Source uses **local file mode** (no web server required)
+- Config and theme values are passed via HTML `data-param` attributes
 
 ---
 
-## 🚀 Quick Build Instructions
+## 🚀 Build Instructions
 
 ### Windows
 
@@ -66,9 +107,7 @@ cmake --install build --config Release --prefix "C:/Program Files/obs-studio"
 ### macOS
 
 ```bash
-cmake -S . -B build -G Xcode \
-  -DENABLE_FRONTEND_API=ON -DENABLE_QT=ON \
-  -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
+cmake -S . -B build -G Xcode   -DENABLE_FRONTEND_API=ON -DENABLE_QT=ON   -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
 cmake --build build --config Release
 ```
 
@@ -82,84 +121,39 @@ cmake --build build --config Release
 
 ---
 
-## 🧩 OBS Integration
-
-After building, copy the plugin output folder into your OBS `obs-plugins` directory:
-
-- **Windows:** `C:\Program Files\obs-studio\obs-plugins\64bit`
-- **macOS:** `/Library/Application Support/obs-studio/plugins`
-- **Linux:** `/usr/lib/obs-plugins`
-
-Then restart OBS and look for **Weather** under _View → Docks → Weather_.
-
----
-
-## ☁️ Configuration
-
-- **API Key:** Create one at [OpenWeatherMap.org](https://streamrsc.com/article/how-to-obtain-a-free-openweather-api-key)
-- **Themes:** Located in `/themes/` — you can edit or add new `.json` theme layouts.
-- **Auto Location:** Uses Windows precise location (if enabled) or IP-based detection on other systems.
-- **Polling Interval:** Adjustable between 5 and 3600 seconds.
-
----
-
-## 🧱 Developer Notes
-
-- Built using **Qt 6**, **libcurl**, and **OBS Frontend API**.
-- Uses `output.json` for weather data and `output.js` for browser display.
-- All UI is fully dynamic, responsive, and themed.
-- Uses `CMake` for cross-platform builds.
-
----
-
 ## 🧪 Continuous Integration
 
-GitHub Actions automatically builds this plugin on all 3 platforms:
+GitHub Actions builds:
 
-- Windows (Visual Studio)
-- macOS (Xcode)
-- Ubuntu (Ninja)
+- Windows (MSVC)
+- macOS (Clang/Xcode)
+- Linux (GCC/Ninja)
 
-Successful builds will generate downloadable `.zip` artifacts:
-
+Artifacts:
 ```
-live-weather-windows.zip
-live-weather-macos.zip
-live-weather-ubuntu.zip
+obs-weather-windows.zip
+obs-weather-macos.zip
+obs-weather-linux.zip
 ```
-
-Each archive contains the `/data/` folder, `/bin/`, and all required `.so/.dylib/.dll` files.
 
 ---
 
-## 🔖 Releases
+## 🧰 Architecture
 
-To trigger a release, simply push a **version tag**:
-
-```bash
-git tag -a v1.0.0 -m "Initial release"
-git push origin v1.0.0
-```
-
-GitHub Actions will:
-
-1. Build the plugin on all supported OSes.
-2. Package the artifacts.
-3. Create a **draft GitHub Release** with the built archives attached.
+- C++ / Qt 6 UI
+- OBS Frontend API
+- OpenWeather REST API
+- JSON schema‑driven theme system
+- Dynamic UI generation (`theme_settings.cpp`)
+- Local file Browser Source rendering (no embedded server)
 
 ---
 
-## 🧰 License
+## 🧾 License
 
-MIT License © 2025  
-Developed with ❤️ by [Marco Maxim](https://streamrsc.com)
+MIT License © 2026  
+Developed by **Marco Maxim**  
+🌐 https://streamrsc.com  
+☕ https://ko-fi.com/mmltech
 
-> Powered by [streamrsc.com](https://streamrsc.com)
-
----
-
-## 💡 Support & Contributions
-
-- 🌐 Website: [streamrsc.com](https://streamrsc.com)
-- 🧵 Threads: [@streamrsc](https://threads.net/@streamrsc)
-- ☕ Support development: [Buy me a coffee on Ko-fi](https://ko-fi.com/mmltech)
+> Powered by StreamRSC • OBSCountdown Ecosystem
