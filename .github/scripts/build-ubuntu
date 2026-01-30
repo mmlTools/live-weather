@@ -169,6 +169,16 @@ ${_usage_host:-}"
     autoload -Uz setup_ubuntu && setup_ubuntu
   }
 
+  # libcurl is required by CMakeLists.txt (find_package(CURL REQUIRED)).
+  # GitHub Ubuntu runners may not have the development package installed.
+  if (( ${+CI} )) && command -v apt-get >/dev/null 2>&1; then
+    if ! dpkg -s libcurl4-openssl-dev >/dev/null 2>&1; then
+      log_info "Installing dependency: libcurl4-openssl-dev"
+      sudo apt-get update
+      sudo apt-get install -y libcurl4-openssl-dev
+    fi
+  fi
+
   local product_name
   local product_version
   read -r product_name product_version <<< \
