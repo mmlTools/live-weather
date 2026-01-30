@@ -1,0 +1,28 @@
+<!-- meta: {"title": "Config Files", "subtitle": "What the plugin writes and why: config.json and persistence.", "pills": ["config.json", "Persistence", "Atomic write"]} -->
+
+<h1>Config Files</h1>
+<p class="lead">
+  The plugin writes theme-facing configuration and also stores its own persisted settings.
+</p>
+
+<h2>Theme config.json</h2>
+<p>
+  Themes typically read a <code>config.json</code> file located in the theme folder. The plugin updates it (atomically) so the theme can:
+</p>
+<ul>
+  <li>Read selected location/units/interval</li>
+  <li>Read theme-settings values (colors, radius, etc.)</li>
+  <li>Know when it was last updated (if the theme tracks timestamps)</li>
+</ul>
+
+<h2>Atomic writes</h2>
+<p>
+  Configuration is written using a “write temp then rename” approach to avoid partially-written JSON files if OBS closes unexpectedly.
+</p>
+
+<h2>Plugin persisted settings</h2>
+<ul>
+  <li>The plugin stores your last selected Browser Source name, Resources Path, Theme, and options.</li>
+  <li>On OBS start, it loads settings, then applies after OBS finishes constructing sources.</li>
+</ul>
+

@@ -1,0 +1,44 @@
+<!-- meta: {"title": "Quickstart", "subtitle": "From fresh install to a working theme in one pass.", "pills": ["Quickstart", "Browser Source", "Apply"]} -->
+
+<h1>Quickstart</h1>
+<p class="lead">Do this once, then you’ll just switch themes/settings from the dock.</p>
+
+<h2>Step 1 — Create a Browser Source</h2>
+<ol>
+  <li>OBS → <strong>Sources</strong> → <strong>+</strong> → <strong>Browser</strong></li>
+  <li>Name it: <code>Weather</code></li>
+  <li>Click <strong>OK</strong> (we’ll let the plugin set it to local file)</li>
+</ol>
+
+<h2>Step 2 — Open the OBS Weather dock</h2>
+<p>Enable the dock from the OBS docks menu (see <a href="#download-install">Download &amp; Install</a>).</p>
+
+<h2>Step 3 — Target the Browser Source</h2>
+<ul>
+  <li>In the dock, pick your <strong>Browser Source</strong> from the source dropdown.</li>
+  <li>The list highlights Browser Sources and disables other source types.</li>
+</ul>
+
+<h2>Step 4 — Choose Resources Path and Theme</h2>
+<ol>
+  <li>Set <strong>Resources Path</strong> to the folder that contains your theme folders.</li>
+  <li>Click <strong>Re-scan Themes</strong> if you added/removed themes.</li>
+  <li>Select a theme from the theme dropdown.</li>
+</ol>
+
+<h2>Step 5 — Apply</h2>
+<p>
+  Click <strong>Apply</strong>. The plugin will configure the selected Browser Source to:
+</p>
+<ul>
+  <li>Enable <strong>Local file</strong></li>
+  <li>Set <strong>Local file</strong> → <code>&lt;theme&gt;/index.html</code></li>
+  <li>Write the theme <code>config.json</code> / theme settings as needed</li>
+  <li>Optionally trigger a Browser Source refresh (equivalent to “Refresh cache of current page”)</li>
+</ul>
+
+<div class="note">
+  If your theme doesn’t appear, it’s usually missing <code>index.html</code> or the Resources Path is wrong.
+  See <a href="#themes">Themes</a>.
+</div>
+

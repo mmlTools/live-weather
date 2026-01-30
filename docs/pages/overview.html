@@ -1,54 +1,51 @@
-<!-- meta: {"title": "Overview", "subtitle": "What Live Weather is, what it isn’t, and how it fits into your OBS workflow.", "pills": ["OBS", "Browser Source", "StreamRSC", "Weather"]} -->
+<!-- meta: {"title": "Overview", "subtitle": "What the OBS Weather Plugin does (and what it doesn’t).", "pills": ["OBS", "Plugin", "Dock", "Themes"]} -->
 
-<h1>Live Weather</h1>
+<h1>OBS Weather Plugin</h1>
 <p class="lead">
-  Live Weather lets you add a clean, themeable weather widget to OBS Studio using a simple <strong>Browser Source URL</strong>.
-  You build the widget on <strong>weather.streamrsc.com</strong>, copy the generated URL, and paste it into OBS.
+  OBS Weather is a native OBS Studio plugin that <strong>controls a Browser Source</strong> and loads a local weather theme
+  (<code>index.html</code>) using OBS’ built-in <strong>Local file</strong> mode.
 </p>
+
+<div class="note">
+  This documentation is for the <strong>plugin workflow</strong>: install plugin → create a Browser Source → select it in the dock →
+  choose a theme folder → the plugin sets the Browser Source to load the theme locally.
+</div>
 
 <div class="card-grid">
   <div class="card">
-    <h3>✅ Designed for streamers</h3>
-    <p>Fast setup, minimal CPU/GPU impact, and works in any scene collection.</p>
+    <h3>🎛 Dock-driven workflow</h3>
+    <p>Select your target Browser Source, choose a resources folder, pick a theme, apply.</p>
   </div>
   <div class="card">
-    <h3>🎨 Themeable output</h3>
-    <p>Pick styles in the builder; keep a consistent look across scenes and overlays.</p>
+    <h3>📁 Local-file themes</h3>
+    <p>Themes are simple folders containing <code>index.html</code>, CSS/JS, and optional manifests/config.</p>
+
+<p>
+  Advanced themes may expose dynamic controls (colors, ranges, booleans, and <strong>system font selection</strong>) via <code>theme-settings.json</code>.
+</p>
   </div>
   <div class="card">
-    <h3>🌍 Accurate weather data</h3>
-    <p>Powered by OpenWeather-compatible data feeds behind the scenes.</p>
+    <h3>💾 Settings persist</h3>
+    <p>Your selections (target source, theme, paths, options) are saved and restored on OBS restart.</p>
   </div>
   <div class="card">
-    <h3>🔗 URL-based workflow</h3>
-    <p>No file downloads required. Your widget is a URL you can reuse anywhere.</p>
+    <h3>🔄 No local webserver</h3>
+    <p>The plugin does not run localhost servers. OBS loads the theme directly from disk.</p>
   </div>
 </div>
 
-<h2>How it works (conceptually)</h2>
+<h2>Typical setup (30 seconds)</h2>
 <ol>
-  <li>Open the builder at <strong>weather.streamrsc.com</strong>.</li>
-  <li>Choose location + theme + optional settings.</li>
-  <li>Copy the final widget URL.</li>
-  <li>Create an <strong>OBS Browser Source</strong> and paste the URL.</li>
+  <li>Create a Browser Source in OBS (once).</li>
+  <li>Open the <strong>OBS Weather</strong> dock.</li>
+  <li>Select the Browser Source to control.</li>
+  <li>Pick your <strong>Resources Path</strong> (themes folder).</li>
+  <li>Select a theme → Apply.</li>
 </ol>
 
-<div class="note">
-  <strong>Important:</strong> This documentation focuses on the <em>URL widget workflow</em>.
-  If you also downloaded a desktop/plugin package from StreamRSC, the output is the same: at the end you always use a Browser Source.
-</div>
-
-<h2>What you need</h2>
-<ul>
-  <li>OBS Studio (recommended: latest stable)</li>
-  <li>Internet access on the streaming PC (the widget is online)</li>
-  <li>A StreamRSC Live Weather widget URL</li>
-</ul>
-
-<h2>Quick links</h2>
-<ul>
-  <li><a href="#widget-builder">Widget Builder</a> — create your widget and copy the URL</li>
-  <li><a href="#obs-browser-source">OBS Browser Source</a> — paste the URL into OBS</li>
-  <li><a href="#troubleshooting">Troubleshooting</a> — fix black screens, scaling, refresh issues</li>
-</ul>
+<h2>Where does weather data come from?</h2>
+<p>
+  The plugin focuses on <strong>loading themes</strong> and writing configuration for them.
+  The theme’s JavaScript is responsible for fetching and rendering weather data (provider and cadence depend on the theme).
+</p>
 

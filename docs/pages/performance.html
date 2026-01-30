@@ -1,31 +1,23 @@
-<!-- meta: {"title": "Performance & Caching", "subtitle": "Keep OBS responsive and avoid unnecessary refresh loops.", "pills": ["Performance", "CPU", "Caching"]} -->
+<!-- meta: {"title": "Performance", "subtitle": "Avoid reload storms and keep OBS responsive.", "pills": ["Performance", "Browser Source", "Reload"]} -->
 
-<h1>Performance &amp; Caching</h1>
-<p class="lead">
-  Live Weather is built to be light, but Browser Sources still consume resources.
-  These tips help you keep OBS smooth.
-</p>
+<h1>Performance</h1>
+<p class="lead">The plugin is light, but Browser Source reloads can be expensive if you overdo them.</p>
 
-<h2>Recommended approach</h2>
+<h2>Best practices</h2>
 <ul>
-  <li>Prefer <strong>one</strong> weather Browser Source reused across scenes.</li>
-  <li>Enable <strong>Shutdown source when not visible</strong> if you have many scenes or widgets.</li>
-  <li>Avoid setting “Refresh browser when scene becomes active” on many sources at once.</li>
+  <li>Use <strong>one</strong> weather Browser Source and reuse it across scenes (duplicate source references).</li>
+  <li>Only click <strong>Apply</strong> when needed (theme/path/settings change).</li>
+  <li>Avoid stacking multiple refresh triggers (dock apply + “refresh on scene active” + external scripts).</li>
 </ul>
 
-<h2>Why “Refresh when scene becomes active” can hurt</h2>
-<p>
-  If you have multiple Browser Sources that all refresh on scene switch, OBS can stall briefly while Chromium reloads.
-  Use it only on sources that truly need it.
-</p>
-
-<h2>Network stability</h2>
+<h2>Stutters / freezes</h2>
 <ul>
-  <li>Wi‑Fi drops can cause the widget to appear frozen.</li>
-  <li>A quick manual <strong>Refresh cache of current page</strong> usually recovers it.</li>
+  <li>If OBS freezes for several seconds, it’s usually multiple Browser Sources reloading at once.</li>
+  <li>Disable “Refresh browser when scene becomes active” unless you specifically need it.</li>
 </ul>
 
 <div class="note">
-  If you stream on a PC with aggressive power saving, disable sleep for network adapters and browsers to avoid random stalls.
+  Theme complexity matters: heavy animations, large videos, or frequent fetch loops inside <code>script.js</code> can cost CPU/GPU.
+  Keep theme logic efficient.
 </div>
 

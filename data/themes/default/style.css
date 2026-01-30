@@ -1,10 +1,13 @@
 :root{
   /* These are live-updated by script.js via theme-settings.json */
-  --bg: rgba(16,18,24,0.78);
+  --bg-hex: #101218;    /* hex only */
+  --bg-a: 0.78;         /* 0..1 opacity derived from bgopacity (0..100) */
+
   --bd: rgba(255,255,255,0.14);
   --fg: rgba(255,255,255,0.92);
   --muted: rgba(255,255,255,0.72);
   --accent: rgba(99,102,241,0.95);
+  --font: 'Segoe UI Variable', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
 
   --radius: 14px;
   --base-fs: 18px;
@@ -17,7 +20,7 @@ html,body{ height:100%; }
 body{
   margin:0;
   padding:12px;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+  font-family: var(--font);
   color:var(--fg);
   background:transparent;
   font-size:var(--base-fs);
@@ -30,10 +33,36 @@ body{
   padding: 14px 16px 12px;
   border-radius: var(--radius);
   border: 1px solid var(--bd);
-  background: var(--bg);
+
+  /* IMPORTANT: background is now an overlay layer, not rgba conversion */
+  background: transparent;
+
   box-shadow: 0 10px 28px rgba(0,0,0,0.35);
+
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
+
+  position: relative;
+  overflow: hidden;
+}
+
+/* Background overlay layer */
+.ow-hud::before{
+  content: "";
+  position: absolute;
+  inset: 0;
+
+  background: var(--bg-hex, #101218);
+  opacity: var(--bg-a, 0.78);
+
+  border-radius: inherit;
+  z-index: 0;
+}
+
+/* Ensure content stays above overlay */
+.ow-hud > *{
+  position: relative;
+  z-index: 1;
 }
 
 .ow-hud__row{

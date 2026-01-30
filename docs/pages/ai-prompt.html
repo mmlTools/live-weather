@@ -1,25 +1,20 @@
-<!-- meta: {"title": "AI Prompt", "subtitle": "Copy/paste prompts for creating themes, layouts, and content ideas.", "pills": ["AI", "Prompts", "Themes"]} -->
+<!-- meta: {"title": "AI Prompt", "subtitle": "Prompts for generating weather theme ideas and UI variations (plugin themes).", "pills": ["AI", "Themes", "HTML/CSS/JS"]} -->
 
 <h1>AI Prompt</h1>
-<p class="lead">Use these prompts with your favorite AI tool to generate ideas, layouts, or theme copy.</p>
+<p class="lead">Use these prompts to generate theme layout ideas (for local-file themes).</p>
 
-<h2>1) Theme concept prompt</h2>
-<pre><code>Design a weather widget theme for livestream overlays.
-Style: modern, minimal, dark mode, neon accent.
-Output: layout description + typography + spacing + animation ideas.
-Constraints: must be readable at 480x180 and 720x260 sizes.</code></pre>
+<h2>Theme layout prompt</h2>
+<pre><code>Create a local-file OBS Browser Source weather theme.
+Output files: index.html, style.css, script.js.
+Constraints:
+- Must render cleanly at 480x180 and 720x260
+- Dark mode by default with a single accent color
+- Must read config.json for location/units and theme-settings.json for colors/radius
+- Keep CPU usage low (no heavy particle effects)</code></pre>
 
-<h2>2) Stream scene layout prompt</h2>
-<pre><code>Give me 3 OBS scene layout ideas that include a weather widget.
-Each layout should include: widget position, camera frame, chat area, alerts area.
-Target: 1080p stream, gameplay focus, clean and not cluttered.</code></pre>
-
-<h2>3) “Just Chatting” overlay prompt</h2>
-<pre><code>Create a 'Just Chatting' overlay concept with a weather widget.
-Include: background style, panels, where to place weather, and subtle motion accents.
-Avoid: busy patterns or heavy gradients that reduce readability.</code></pre>
-
-<div class="note">
-  If you want AI-generated visuals for your StreamRSC ecosystem, remember to add your preferred footer/watermark where needed.
-</div>
+<h2>Theme settings prompt</h2>
+<pre><code>Generate a theme-settings.json schema for a weather theme.
+Include: background color/opacity, text color, icon size, card radius, compact mode toggle.
+Use types: color, range, number, text, bool.
+Set sensible defaults and leave value as null.</code></pre>
 

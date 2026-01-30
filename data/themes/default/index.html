@@ -5,18 +5,18 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="color-scheme" content="dark" />
   <title>OBS Weather (Local File)</title>
-  
+
   <script>
     // Versioning logic for Local Files
     (function() {
       const ts = Date.now();
-      
+
       // Inject CSS with timestamp
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = 'style.css?v=' + ts;
       document.head.appendChild(link);
-      
+
       // Inject JS with timestamp
       const script = document.createElement('script');
       script.src = 'script.js?v=' + ts;

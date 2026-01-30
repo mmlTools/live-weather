@@ -311,29 +311,113 @@ void ThemeSettingsDialog::buildUi()
             hl->setContentsMargins(0, 0, 0, 0);
 
             auto *btn = new ColorPickButton(row);
-            const QColor initial(ui.cur.toString());
-            btn->setColor(initial.isValid() ? initial : QColor(0, 0, 0, 0));
+            btn->setToolTip("Pick a color (supports alpha).");
 
-            auto *val = new QLabel(row);
-            val->setText(ui.cur.toString());
-            val->setStyleSheet("color:#7a8a9a; font-size:11px;");
+            auto *le = new QLineEdit(row);
+            le->setPlaceholderText(ui.def.toString());
+            le->setClearButtonEnabled(true);
 
-            connect(btn, &QPushButton::clicked, row, [this, btn, val] {
-                const QColor picked = QColorDialog::getColor(btn->color(), this, "Select Color",
+            // Accept: #RGB, #RGBA, #RRGGBB, #RRGGBBAA, #AARRGGBB (Qt HexArgb)
+            // We keep the user's text while typing; normalize on editingFinished.
+            le->setMaxLength(12);
+            le->setInputMethodHints(Qt::ImhPreferLatin | Qt::ImhNoPredictiveText);
+
+            // Helpers: apply preview + basic validation feedback
+            auto applyPreview = [btn, le]() {
+                const QString raw = le->text().trimmed();
+
+                if (raw.isEmpty()) {
+                    // Empty means "use default"
+                    le->setStyleSheet(QString());
+                    le->setToolTip(QString());
+                    btn->setColor(QColor(0, 0, 0, 0));
+                    return;
+                }
+
+                // Accept: #RGB, #RGBA, #RRGGBB, #AARRGGBB (Qt), and #RRGGBBAA (converted)
+                QColor c;
+                c.setNamedColor(raw);
+
+                if (!c.isValid()) {
+                    // Try converting #RRGGBBAA -> #AARRGGBB
+                    QString h = raw;
+                    if (h.startsWith('#'))
+                        h = h.mid(1);
+
+                    if (h.size() == 8) {
+                        const QString rr = h.mid(0, 2);
+                        const QString gg = h.mid(2, 2);
+                        const QString bb = h.mid(4, 2);
+                        const QString aa = h.mid(6, 2);
+                        c.setNamedColor("#" + aa + rr + gg + bb);
+                    }
+                }
+
+                if (!c.isValid()) {
+                    le->setStyleSheet("border:1px solid #fb7185; border-radius:6px;");
+                    le->setToolTip("Invalid hex color. Examples: #RRGGBB, #AARRGGBB, #RRGGBBAA");
+                    return;
+                }
+
+                le->setStyleSheet(QString());
+                le->setToolTip(QString());
+
+                // NOTE: background color (bgcolor) is often stored as fully transparent (#00RRGGBB)
+                // because opacity is controlled separately (bgopacity). If alpha==0, preview would look
+                // unchanged/invisible, so force preview alpha to opaque while keeping the text value intact.
+                QColor preview = c;
+                if (preview.alpha() == 0)
+                    preview.setAlpha(255);
+
+                btn->setColor(preview);
+            };
+
+            // Init from current effective value
+            {
+                const QString cur = ui.cur.toString().trimmed();
+                if (!cur.isEmpty()) le->setText(cur);
+                applyPreview();
+            }
+
+            // Live update preview while typing
+            connect(le, &QLineEdit::textChanged, row, [applyPreview]() mutable {
+                applyPreview();
+            });
+
+            // Normalize on finish (store canonical HexArgb uppercase when valid)
+            connect(le, &QLineEdit::editingFinished, row, [le, applyPreview]() mutable {
+                const QString raw = le->text().trimmed();
+                if (raw.isEmpty()) {
+                    le->setText(QString());
+                    applyPreview();
+                    return;
+                }
+                const QColor c(raw);
+                if (!c.isValid()) {
+                    applyPreview();
+                    return;
+                }
+                le->setText(c.name(QColor::HexArgb).toUpper());
+                applyPreview();
+            });
+
+            // Color picker dialog -> writes into input (which updates preview)
+            connect(btn, &QPushButton::clicked, row, [this, btn, le, applyPreview]() mutable {
+                const QColor base = QColor(le->text().trimmed()).isValid() ? QColor(le->text().trimmed()) : btn->color();
+                const QColor picked = QColorDialog::getColor(base, this, "Select Color",
                                                              QColorDialog::ShowAlphaChannel);
                 if (!picked.isValid())
                     return;
-                btn->setColor(picked);
-                const QString hex = picked.name(QColor::HexArgb).toUpper();
-                val->setText(hex);
-                val->setToolTip(hex);
+                le->setText(picked.name(QColor::HexArgb).toUpper());
+                applyPreview();
             });
 
             hl->addWidget(btn, 0);
-            hl->addWidget(val, 1);
+            hl->addWidget(le, 1);
+
             editor = row;
             ui.editor = btn;
-            ui.extra = val;
+            ui.extra = le;
         } else if (type == "bool") {
             auto *cb = new QCheckBox(wrap);
             cb->setChecked(ui.cur.toBool());
@@ -439,11 +523,13 @@ void ThemeSettingsDialog::syncUiFromJson()
 
         if (ui.type == "color") {
             auto *btn = dynamic_cast<ColorPickButton *>(ui.editor.data());
-            auto *val = qobject_cast<QLabel *>(ui.extra.data());
+            auto *val = qobject_cast<QLineEdit *>(ui.extra.data());
             if (btn && val) {
                 const QColor c(eff.toString());
                 btn->setColor(c.isValid() ? c : QColor(0, 0, 0, 0));
-                val->setText(eff.toString().isEmpty() ? QString() : QColor(eff.toString()).isValid() ? QColor(eff.toString()).name(QColor::HexArgb).toUpper() : eff.toString());
+                val->setText(eff.toString().trimmed());
+                // Trigger preview update for the paired button
+                QMetaObject::invokeMethod(val, "editingFinished", Qt::QueuedConnection);
             }
         } else if (ui.type == "bool") {
             auto *cb = qobject_cast<QCheckBox *>(ui.editor.data());
@@ -480,7 +566,7 @@ void ThemeSettingsDialog::syncJsonFromUi()
         QVariant v;
 
         if (ui.type == "color") {
-            auto *val = qobject_cast<QLabel *>(ui.extra.data());
+            auto *val = qobject_cast<QLineEdit *>(ui.extra.data());
             QString s = val ? val->text().trimmed() : QString();
             if (!s.isEmpty()) {
                 const QColor c(s);
@@ -531,12 +617,12 @@ void ThemeSettingsDialog::onResetAll()
 
         if (ui.type == "color") {
             auto *btn = dynamic_cast<ColorPickButton *>(ui.editor.data());
-            auto *val = qobject_cast<QLabel *>(ui.extra.data());
+            auto *val = qobject_cast<QLineEdit *>(ui.extra.data());
             const QColor c(def.toString());
             if (btn) btn->setColor(c.isValid() ? c : QColor(0, 0, 0, 0));
             if (val) {
-                const QColor c2(def.toString());
-                val->setText(c2.isValid() ? c2.name(QColor::HexArgb).toUpper() : def.toString());
+                val->setText(def.toString().trimmed());
+                QMetaObject::invokeMethod(val, "editingFinished", Qt::QueuedConnection);
             }
         } else if (ui.type == "bool") {
             if (auto *cb = qobject_cast<QCheckBox *>(ui.editor.data()))

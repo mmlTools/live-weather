@@ -1,0 +1,31 @@
+<!-- meta: {"title": "Target Browser Source", "subtitle": "How the plugin selects and updates the Browser Source you created.", "pills": ["Browser Source", "Local file", "Refresh"]} -->
+
+<h1>Target Browser Source</h1>
+<p class="lead">
+  The plugin does not create sources for you. You create the Browser Source, then select it in the dock.
+  This keeps your scene collections clean and explicit.
+</p>
+
+<h2>What the plugin sets on the Browser Source</h2>
+<ul>
+  <li><strong>Local file enabled</strong> (so OBS loads from disk)</li>
+  <li><strong>Local file path</strong> → the selected theme’s <code>index.html</code></li>
+</ul>
+
+<h2>Refreshing</h2>
+<p>
+  OBS Browser Sources expose an internal refresh action (“Refresh cache of current page”).
+  The plugin can trigger the same action programmatically to force an immediate reload after changes.
+</p>
+
+<div class="warn">
+  If you see the Browser Source reloading too often, avoid clicking Apply repeatedly and don’t combine multiple “refresh on scene activation” behaviors.
+  See <a href="#performance">Performance</a>.
+</div>
+
+<h2>Renaming sources</h2>
+<p>
+  If you rename your Browser Source, the dock will re-sync automatically.
+  If the plugin can’t find the stored name, re-select it from the dropdown.
+</p>
+

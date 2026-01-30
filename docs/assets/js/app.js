@@ -11,18 +11,18 @@
   const ROUTES = {
     "overview": "overview.html",
     "download-install": "download-install.html",
-    "setup": "setup.html",
-    "widget-builder": "widget-builder.html",
-    "obs-browser-source": "obs-browser-source.html",
-    "recommended-settings": "recommended-settings.html",
-    "multi-scenes": "multi-scenes.html",
-    "query-params": "query-params.html",
+    "quickstart": "quickstart.html",
+    "dock-ui": "dock-ui.html",
+    "browser-source-targeting": "browser-source-targeting.html",
+    "themes": "themes.html",
+    "theme-settings": "theme-settings.html",
+    "location": "location.html",
+    "config-files": "config-files.html",
     "performance": "performance.html",
     "troubleshooting": "troubleshooting.html",
     "faq": "faq.html",
     "changelog": "changelog.html",
     "ai-prompt": "ai-prompt.html",
-    "privacy": "privacy.html",
     "credits": "credits.html"
   };
 

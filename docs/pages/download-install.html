@@ -1,44 +1,34 @@
-<!-- meta: {"title": "Download & Install", "subtitle": "Use the StreamRSC resource page and (optionally) keep a local copy of docs.", "pills": ["StreamRSC", "Download", "OBS"]} -->
+<!-- meta: {"title": "Download & Install", "subtitle": "Install the plugin and verify it’s loaded in OBS.", "pills": ["Install", "Windows", "macOS", "Linux"]} -->
 
 <h1>Download &amp; Install</h1>
-<p class="lead">
-  Live Weather is primarily a <strong>web widget</strong> you use in OBS via a Browser Source URL.
-  That means there is no complicated install in most cases.
-</p>
+<p class="lead">Install the plugin, restart OBS, then open the dock.</p>
 
-<h2>Get Live Weather</h2>
+<h2>1) Download</h2>
 <ol>
-  <li>Open the StreamRSC resource page: <a href="https://streamrsc.com/r/live-weather-forecast-plugin-for-obs-studio" target="_blank" rel="noopener">Live Weather</a></li>
-  <li>Click <strong>Get / Download</strong> (depending on how StreamRSC is presenting it).</li>
-  <li>Open the builder at <strong>weather.streamrsc.com</strong> and generate your widget URL.</li>
+  <li>Open: <a href="https://streamrsc.com/r/live-weather-forecast-plugin-for-obs-studio" target="_blank" rel="noopener">OBS Weather Plugin</a></li>
+  <li>Download the build matching your OS.</li>
 </ol>
 
-<div class="note">
-  If you see the word “plugin” on StreamRSC, think of it as <em>the Live Weather product</em>. The output you actually use in OBS is still a URL.
-</div>
-
-<h2>Do I need to install anything?</h2>
+<h2>2) Install</h2>
 <ul>
-  <li><strong>No</strong>, if you’re using the widget URL (recommended).</li>
-  <li><strong>Maybe</strong>, if you installed an optional helper/plugin that automates things. In that case follow its README and then come back to <a href="#setup">How to Setup</a>.</li>
+  <li><strong>Windows:</strong> unzip into your OBS install/plugin folder (or use the provided installer, if available).</li>
+  <li><strong>macOS:</strong> copy the <code>.plugin</code> bundle to the OBS plugins folder.</li>
+  <li><strong>Linux:</strong> install the <code>.so</code> and data folder into the correct OBS plugin paths.</li>
 </ul>
 
-<h2>Keep docs offline (optional)</h2>
-<p>
-  This documentation is a static site. You can keep it locally and open <code>index.html</code> in a browser.
-  (Some browsers block <code>fetch()</code> from local files — see note below.)
-</p>
-
-<div class="warn">
-  <strong>Local file note:</strong> If you open <code>index.html</code> directly from disk, some browsers block loading <code>/pages</code>.
-  If that happens, serve the folder with a tiny local server (one command) and it will work.
+<div class="note">
+  Exact paths depend on how your OBS is installed (system, portable, flatpak, etc.). If you need exact paths, check your OBS build notes or ask in Discord.
 </div>
 
-<pre><code># Option A (Python)
-python -m http.server 8080
+<h2>3) Verify in OBS</h2>
+<ol>
+  <li>Restart OBS.</li>
+  <li>Open <strong>Tools</strong> → <strong>Docks</strong> (or <strong>View</strong> → <strong>Docks</strong> depending on OBS version).</li>
+  <li>Enable the <strong>OBS Weather</strong> dock.</li>
+</ol>
 
-# Option B (Node)
-npx serve .</code></pre>
-
-<p>Then open <code>http://localhost:8080</code> in your browser.</p>
+<div class="warn">
+  If you don’t see the dock entry, the plugin didn’t load (wrong build, wrong install location, or missing dependencies).
+  Go to <a href="#troubleshooting">Troubleshooting</a>.
+</div>
 

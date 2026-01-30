@@ -1,0 +1,43 @@
+<!-- meta: {"title": "Themes", "subtitle": "Theme folder structure, required files, and scanning rules.", "pills": ["Themes", "index.html", "manifest.ini"]} -->
+
+<h1>Themes</h1>
+<p class="lead">
+  A theme is a folder. The only hard requirement is that it contains an <code>index.html</code>.
+  Everything else (CSS/JS/assets/config) is up to the theme.
+</p>
+
+<h2>Folder layout</h2>
+<pre><code>MyTheme/
+  index.html
+  style.css
+  script.js
+  assets/
+    icons/
+    fonts/
+  manifest.ini        (optional)
+  config.json         (written by plugin/theme settings)
+  theme-settings.json (optional; drives dynamic settings UI)</code></pre>
+
+<h2>Resources Path</h2>
+<ul>
+  <li><strong>Resources Path</strong> points to the folder containing theme folders.</li>
+  <li>If you leave it empty, the plugin falls back to its bundled <code>themes/</code> directory.</li>
+</ul>
+
+<h2>Theme IDs</h2>
+<ul>
+  <li>The theme dropdown uses the folder name as the theme id.</li>
+  <li>Example: selecting <code>default</code> loads <code>&lt;root&gt;/default/index.html</code>.</li>
+</ul>
+
+<h2>Common mistakes</h2>
+<ul>
+  <li>Theme folder missing <code>index.html</code> → theme won’t load.</li>
+  <li>Resources Path points to a theme folder instead of the parent folder.</li>
+  <li>Theme relies on remote assets blocked by adblock/DNS filters.</li>
+</ul>
+
+<div class="note">
+  If you’re building themes: keep everything relative (e.g., <code>./assets/icon.png</code>) so Local file mode works reliably.
+</div>
+

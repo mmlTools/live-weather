@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Live Weather • Documentation</title>
-  <meta name="description" content="Live Weather documentation for using StreamRSC weather widgets in OBS Studio via Browser Source URLs." />
+  <title>OBS Weather Plugin • Documentation</title>
+  <meta name="description" content="OBS Weather Plugin documentation: theme system, dock UI, Browser Source local-file workflow, and troubleshooting." />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
@@ -25,8 +25,8 @@
   <div class="layout">
     <aside class="sidebar" id="sidebar" aria-label="Sidebar navigation">
       <div class="brand">
-        <a class="brand__title" href="#overview">Live Weather</a>
-        <div class="brand__tag">StreamRSC weather widgets for OBS Studio — documentation</div>
+        <a class="brand__title" href="#overview">OBS Weather</a>
+        <div class="brand__tag">Plugin documentation — dock UI, themes, and local file Browser Source setup</div>
 
         <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Toggle navigation" aria-expanded="false">
           <span aria-hidden="true">☰</span>
@@ -43,24 +43,24 @@
 
         <div class="nav__section">Get Started</div>
         <a class="nav__link" href="#download-install" data-nav="download-install">Download &amp; Install</a>
-        <a class="nav__link" href="#setup" data-nav="setup">How to Setup</a>
+        <a class="nav__link" href="#quickstart" data-nav="quickstart">Quickstart</a>
 
-        <div class="nav__section">Using Live Weather</div>
-        <a class="nav__link" href="#widget-builder" data-nav="widget-builder">Widget Builder</a>
-        <a class="nav__link" href="#obs-browser-source" data-nav="obs-browser-source">OBS Browser Source</a>
-        <a class="nav__link" href="#recommended-settings" data-nav="recommended-settings">Recommended Settings</a>
-        <a class="nav__link" href="#multi-scenes" data-nav="multi-scenes">Multiple Scenes &amp; Profiles</a>
+        <div class="nav__section">Dock & Workflow</div>
+        <a class="nav__link" href="#dock-ui" data-nav="dock-ui">Dock UI</a>
+        <a class="nav__link" href="#browser-source-targeting" data-nav="browser-source-targeting">Target Browser Source</a>
+        <a class="nav__link" href="#themes" data-nav="themes">Themes</a>
+        <a class="nav__link" href="#theme-settings" data-nav="theme-settings">Theme Settings</a>
+        <a class="nav__link" href="#location" data-nav="location">Location</a>
 
         <div class="nav__section">Advanced</div>
-        <a class="nav__link" href="#query-params" data-nav="query-params">URL Parameters</a>
-        <a class="nav__link" href="#performance" data-nav="performance">Performance &amp; Caching</a>
+        <a class="nav__link" href="#config-files" data-nav="config-files">Config Files</a>
+        <a class="nav__link" href="#performance" data-nav="performance">Performance</a>
         <a class="nav__link" href="#troubleshooting" data-nav="troubleshooting">Troubleshooting</a>
 
         <div class="nav__section">Reference</div>
         <a class="nav__link" href="#faq" data-nav="faq">FAQ</a>
         <a class="nav__link" href="#changelog" data-nav="changelog">Changelog</a>
         <a class="nav__link" href="#ai-prompt" data-nav="ai-prompt">AI Prompt</a>
-        <a class="nav__link" href="#privacy" data-nav="privacy">Privacy &amp; Data</a>
         <a class="nav__link" href="#credits" data-nav="credits">Credits</a>
       </nav>
 
@@ -77,7 +77,7 @@
         <div class="sidebar-footer__section">
           <div class="sidebar-footer__title">Support</div>
           <ul class="sidebar-links">
-            <li><a href="https://ko-fi.com/mmltech" target="_blank" rel="noopener">☕ Ko‑fi (MMLTech)</a></li>
+            <li><a href="https://ko-fi.com/mmltech" target="_blank" rel="noopener">☕ Ko-fi (MMLTech)</a></li>
           </ul>
         </div>
         <div class="sidebar-footer__meta">
@@ -94,7 +94,7 @@
         </div>
         <div class="content-header__actions">
           <a class="btn btn--ghost" href="#ai-prompt">AI Prompt</a>
-          <a class="btn btn--primary" href="https://streamrsc.com/r/live-weather-forecast-plugin-for-obs-studio" target="_blank" rel="noopener">Get Live Weather</a>
+          <a class="btn btn--primary" href="https://streamrsc.com/r/live-weather-forecast-plugin-for-obs-studio" target="_blank" rel="noopener">Download</a>
         </div>
       </header>
 
@@ -118,7 +118,7 @@
       <footer class="footer">
         <div class="footer__inner">
           <div class="footer__left">
-            <span class="muted">© 2026 • Live Weather documentation</span>
+            <span class="muted">© 2026 • OBS Weather Plugin documentation</span>
           </div>
           <div class="footer__right">
             <a href="https://streamrsc.com" target="_blank" rel="noopener">streamrsc.com</a>

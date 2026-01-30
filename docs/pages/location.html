@@ -1,0 +1,23 @@
+<!-- meta: {"title": "Location", "subtitle": "Manual location vs optional auto-detect, and how updates are scheduled.", "pills": ["Location", "Auto-detect", "Interval"]} -->
+
+<h1>Location</h1>
+<p class="lead">
+  Themes need a location to render meaningful weather. The plugin can store your location settings and (optionally) auto-detect.
+</p>
+
+<h2>Manual location</h2>
+<ul>
+  <li>Set your city/coordinates in the dock (depending on your build’s fields).</li>
+  <li>Click <strong>Apply</strong> to write config for the theme and refresh the Browser Source.</li>
+</ul>
+
+<h2>Auto-detect (optional)</h2>
+<p>
+  Some builds include an optional auto-location feature. When enabled, the plugin runs a lightweight timer to update location on an interval,
+  then writes config so the theme sees the new location on next refresh.
+</p>
+
+<div class="warn">
+  If auto-detect causes stutters, increase the interval or disable it. Avoid very small intervals to prevent “busy loop” behavior.
+</div>
+

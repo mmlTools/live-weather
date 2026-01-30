@@ -1,26 +1,22 @@
-<!-- meta: {"title": "FAQ", "subtitle": "Quick answers to common questions from streamers.", "pills": ["FAQ", "Streamers"]} -->
+<!-- meta: {"title": "FAQ", "subtitle": "Common questions from OBS users running the plugin.", "pills": ["FAQ", "OBS"]} -->
 
 <h1>FAQ</h1>
 
-<h2>Does this work on Windows / macOS / Linux?</h2>
-<p>Yes — it’s a Browser Source URL workflow, so it works anywhere OBS supports Browser Sources.</p>
+<h2>Do I still need a Browser Source?</h2>
+<p>Yes. The plugin controls a Browser Source and sets it to load a local theme file.</p>
 
-<h2>Do viewers need to install anything?</h2>
-<p>No. The widget is rendered by OBS and becomes part of your stream output.</p>
+<h2>Does the plugin download weather data itself?</h2>
+<p>
+  In this architecture, themes handle rendering and data fetching in JavaScript.
+  The plugin focuses on selecting themes and writing configuration.
+</p>
 
-<h2>Can I use it in Streamlabs Desktop?</h2>
-<p>Yes. Use a Browser Source and paste the same URL.</p>
+<h2>Can I use multiple themes?</h2>
+<p>Yes. Put multiple theme folders under the Resources Path and switch themes from the dock.</p>
 
-<h2>Can I use multiple locations?</h2>
-<p>Yes. Create multiple widget URLs (one per location) and add them as separate Browser Sources.</p>
+<h2>Will my settings persist after restart?</h2>
+<p>Yes. The plugin loads saved settings on startup and applies them after OBS finishes loading.</p>
 
-<h2>Is there a transparent background?</h2>
-<p>Most themes support transparent backgrounds. If your theme looks boxed-in, adjust background/opacity in the builder.</p>
-
-<h2>Can I record offline?</h2>
-<p>If the widget is online-only, it needs internet access. For “offline-only” setups, you’d need a local HTML theme workflow.</p>
-
-<div class="note">
-  If you want an offline theme pack variant, ask on Discord — it’s a common request and can be supported as a separate package.
-</div>
+<h2>Can I make my own theme?</h2>
+<p>Yes. Start with a folder containing an <code>index.html</code>, then add CSS/JS/assets. See <a href="#themes">Themes</a>.</p>
 

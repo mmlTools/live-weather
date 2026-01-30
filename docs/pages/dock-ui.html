@@ -1,0 +1,47 @@
+<!-- meta: {"title": "Dock UI", "subtitle": "What each dock control does and when it writes/apply changes.", "pills": ["Dock", "Persistence", "Apply"]} -->
+
+<h1>Dock UI</h1>
+<p class="lead">Everything you do in the dock updates persisted settings and can be applied to a chosen Browser Source.</p>
+
+<h2>Core controls</h2>
+<table>
+  <thead><tr><th>Control</th><th>Purpose</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>Target Source</td>
+      <td>Select which <strong>Browser Source</strong> the plugin controls.</td>
+      <td>Non-browser sources are shown but disabled to prevent mistakes.</td>
+    </tr>
+    <tr>
+      <td>Resources Path</td>
+      <td>Folder that contains your theme directories.</td>
+      <td>If empty, plugin defaults to its bundled <code>themes/</code> folder.</td>
+    </tr>
+    <tr>
+      <td>Theme</td>
+      <td>Choose which theme folder to load into the Browser Source.</td>
+      <td>Theme selection maps to <code>&lt;ResourcesPath&gt;/&lt;ThemeId&gt;/index.html</code>.</td>
+    </tr>
+    <tr>
+      <td>Re-scan Themes</td>
+      <td>Rebuilds the theme list by scanning the Resources Path.</td>
+      <td>Use after you add/remove theme folders.</td>
+    </tr>
+    <tr>
+      <td>Apply</td>
+      <td>Writes config + updates Browser Source to Local file.</td>
+      <td>Use after changing theme, resources path, or key settings.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Persistence</h2>
+<ul>
+  <li>Settings are saved to disk and restored when OBS restarts.</li>
+  <li>On startup, the plugin delays “first apply” until OBS finishes loading sources to avoid empty selections.</li>
+</ul>
+
+<div class="note">
+  The plugin also listens for OBS source create/destroy/rename events and keeps the target-source dropdown in sync.
+</div>
+

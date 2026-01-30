@@ -1,48 +1,45 @@
-<!-- meta: {"title": "Troubleshooting", "subtitle": "Fix the most common issues: black screen, wrong size, stale data, or missing icons.", "pills": ["Fix", "Black Screen", "Refresh"]} -->
+<!-- meta: {"title": "Troubleshooting", "subtitle": "Fix missing dock, no themes, source not updating, and common install issues.", "pills": ["Fix", "Install", "Themes", "Source"]} -->
 
 <h1>Troubleshooting</h1>
-<p class="lead">Most issues are Browser Source settings, URL mistakes, or network hiccups.</p>
+<p class="lead">Most problems are install paths, theme folder structure, or selecting the wrong source.</p>
 
-<h2>Black box / nothing renders</h2>
+<h2>The dock doesn’t appear</h2>
 <ul>
-  <li>Open the widget URL in your normal browser. If it fails there, the URL/config is the problem.</li>
-  <li>In OBS Browser Source settings, click <strong>Refresh cache of current page</strong>.</li>
-  <li>Check that the URL starts with <code>https://</code> (not missing scheme).</li>
+  <li>Confirm the plugin is installed into the correct OBS plugin folder for your OS/build.</li>
+  <li>Restart OBS after install.</li>
+  <li>Check OBS logs for plugin load errors (missing deps, wrong architecture).</li>
 </ul>
 
-<h2>Widget is blurry</h2>
+<h2>Target source dropdown is empty</h2>
 <ul>
-  <li>Match Browser Source <strong>Width/Height</strong> to the widget’s intended design size.</li>
-  <li>Scale down in OBS (scaling down looks sharper than scaling up).</li>
+  <li>Create at least one Browser Source in OBS.</li>
+  <li>Wait a moment after startup — the plugin retries population shortly after OBS finishes loading.</li>
+  <li>If you created the source after opening the dock, it should appear automatically (source watcher).</li>
 </ul>
 
-<h2>Weather doesn’t update</h2>
+<h2>Themes list is empty</h2>
 <ul>
-  <li>Wait a few minutes — weather providers update on intervals.</li>
-  <li>Force a reload once: <strong>Refresh cache of current page</strong>.</li>
-  <li>If you changed settings in the builder, make sure you pasted the <em>new</em> URL.</li>
+  <li>Set <strong>Resources Path</strong> to the folder that contains theme folders.</li>
+  <li>Each theme folder must contain <code>index.html</code>.</li>
+  <li>Click <strong>Re-scan Themes</strong>.</li>
 </ul>
 
-<h2>Icons missing</h2>
+<h2>Applying a theme does nothing</h2>
 <ul>
-  <li>Some ad-blockers or DNS filters can block icon/CDN domains. Try disabling them for the widget domain.</li>
-  <li>Test the URL in a clean browser profile.</li>
+  <li>Make sure you selected a <strong>Browser Source</strong>, not a disabled “Other Sources” entry.</li>
+  <li>Open the Browser Source properties and confirm Local file points to the theme <code>index.html</code>.</li>
+  <li>Trigger a refresh: Browser Source → <strong>Refresh cache of current page</strong>.</li>
 </ul>
 
-<h2>OBS freezes for a few seconds on scene switch</h2>
+<h2>OBS freezes when auto-detect location runs</h2>
 <ul>
-  <li>Disable <strong>Refresh browser when scene becomes active</strong> on Browser Sources that don’t need it.</li>
-  <li>Enable <strong>Shutdown source when not visible</strong> (especially if you have many scenes).</li>
+  <li>Disable auto-location or increase interval.</li>
+  <li>Avoid very small intervals (e.g., 5–10s) unless you know what you’re doing.</li>
 </ul>
 
-<div class="warn">
-  If you still see repeated freezes, check whether multiple Browser Sources are loading heavy web pages (alerts, chat, etc.)
-  at the same time as the weather widget.
-</div>
-
-<h2>Need help?</h2>
+<h2>Need help fast?</h2>
 <ul>
-  <li>Join the Discord: <a href="https://discord.gg/2yD6B2PTuQ" target="_blank" rel="noopener">discord.gg/2yD6B2PTuQ</a></li>
-  <li>Include screenshots of your Browser Source settings and the widget URL (redact private parts).</li>
+  <li>Discord: <a href="https://discord.gg/2yD6B2PTuQ" target="_blank" rel="noopener">discord.gg/2yD6B2PTuQ</a></li>
+  <li>Include: OS, OBS version, plugin version, and a screenshot of the dock + Browser Source properties.</li>
 </ul>
 
