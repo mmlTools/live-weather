@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Live Weather • Documentation</title>
+  <meta name="description" content="Live Weather documentation for using StreamRSC weather widgets in OBS Studio via Browser Source URLs." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/site.css" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8021810602774098" crossorigin="anonymous"></script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-K6K54M4MV6"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){ dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-K6K54M4MV6');
+  </script>
+</head>
+
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="Sidebar navigation">
+      <div class="brand">
+        <a class="brand__title" href="#overview">Live Weather</a>
+        <div class="brand__tag">StreamRSC weather widgets for OBS Studio — documentation</div>
+
+        <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Toggle navigation" aria-expanded="false">
+          <span aria-hidden="true">☰</span>
+        </button>
+      </div>
+
+      <div class="sidebar-search">
+        <label class="sr-only" for="navSearch">Search documentation navigation</label>
+        <input id="navSearch" class="sidebar-search__input" type="search" placeholder="Search docs…" autocomplete="off" />
+      </div>
+
+      <nav class="nav" aria-label="Documentation">
+        <a class="nav__link" href="#overview" data-nav="overview">Overview</a>
+
+        <div class="nav__section">Get Started</div>
+        <a class="nav__link" href="#download-install" data-nav="download-install">Download &amp; Install</a>
+        <a class="nav__link" href="#setup" data-nav="setup">How to Setup</a>
+
+        <div class="nav__section">Using Live Weather</div>
+        <a class="nav__link" href="#widget-builder" data-nav="widget-builder">Widget Builder</a>
+        <a class="nav__link" href="#obs-browser-source" data-nav="obs-browser-source">OBS Browser Source</a>
+        <a class="nav__link" href="#recommended-settings" data-nav="recommended-settings">Recommended Settings</a>
+        <a class="nav__link" href="#multi-scenes" data-nav="multi-scenes">Multiple Scenes &amp; Profiles</a>
+
+        <div class="nav__section">Advanced</div>
+        <a class="nav__link" href="#query-params" data-nav="query-params">URL Parameters</a>
+        <a class="nav__link" href="#performance" data-nav="performance">Performance &amp; Caching</a>
+        <a class="nav__link" href="#troubleshooting" data-nav="troubleshooting">Troubleshooting</a>
+
+        <div class="nav__section">Reference</div>
+        <a class="nav__link" href="#faq" data-nav="faq">FAQ</a>
+        <a class="nav__link" href="#changelog" data-nav="changelog">Changelog</a>
+        <a class="nav__link" href="#ai-prompt" data-nav="ai-prompt">AI Prompt</a>
+        <a class="nav__link" href="#privacy" data-nav="privacy">Privacy &amp; Data</a>
+        <a class="nav__link" href="#credits" data-nav="credits">Credits</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-footer__section">
+          <div class="sidebar-footer__title">Community</div>
+          <ul class="sidebar-links">
+            <li><a href="https://discord.gg/2yD6B2PTuQ" target="_blank" rel="noopener">💬 Discord</a></li>
+            <li><a href="https://www.facebook.com/groups/freestreamerspromotion" target="_blank" rel="noopener">📘 Facebook Group</a></li>
+            <li><a href="https://mastodon.social/@streamrsc" target="_blank" rel="me noopener">🐘 Mastodon</a></li>
+            <li><a href="https://x.com/streamcd_net" target="_blank" rel="noopener">🐦 X (Twitter)</a></li>
+          </ul>
+        </div>
+        <div class="sidebar-footer__section">
+          <div class="sidebar-footer__title">Support</div>
+          <ul class="sidebar-links">
+            <li><a href="https://ko-fi.com/mmltech" target="_blank" rel="noopener">☕ Ko‑fi (MMLTech)</a></li>
+          </ul>
+        </div>
+        <div class="sidebar-footer__meta">
+          <span class="muted">Made for StreamRSC ecosystem</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="content" id="content" tabindex="-1">
+      <header class="content-header">
+        <div>
+          <div class="content-header__title" data-page-title>Loading…</div>
+          <div class="muted" data-page-subtitle></div>
+        </div>
+        <div class="content-header__actions">
+          <a class="btn btn--ghost" href="#ai-prompt">AI Prompt</a>
+          <a class="btn btn--primary" href="https://streamrsc.com/r/live-weather-forecast-plugin-for-obs-studio" target="_blank" rel="noopener">Get Live Weather</a>
+        </div>
+      </header>
+
+      <div class="pillRow" id="docPills" aria-label="Topic tags"></div>
+
+      <div class="ad ad--responsive" aria-label="Advertisement">
+        <!-- OBS_W_HORIZONTAL_RESPONSIVE -->
+        <ins class="adsbygoogle"
+             style="display:block"
+             data-ad-client="ca-pub-8021810602774098"
+             data-ad-slot="7434839058"
+             data-ad-format="auto"
+             data-full-width-responsive="true"></ins>
+        <script>
+          try { (adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+        </script>
+      </div>
+
+      <article id="docContent" class="doc" aria-live="polite"></article>
+
+      <footer class="footer">
+        <div class="footer__inner">
+          <div class="footer__left">
+            <span class="muted">© 2026 • Live Weather documentation</span>
+          </div>
+          <div class="footer__right">
+            <a href="https://streamrsc.com" target="_blank" rel="noopener">streamrsc.com</a>
+          </div>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script src="assets/js/app.js" defer></script>
+</body>
+</html>

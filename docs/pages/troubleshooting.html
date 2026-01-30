@@ -1,0 +1,48 @@
+<!-- meta: {"title": "Troubleshooting", "subtitle": "Fix the most common issues: black screen, wrong size, stale data, or missing icons.", "pills": ["Fix", "Black Screen", "Refresh"]} -->
+
+<h1>Troubleshooting</h1>
+<p class="lead">Most issues are Browser Source settings, URL mistakes, or network hiccups.</p>
+
+<h2>Black box / nothing renders</h2>
+<ul>
+  <li>Open the widget URL in your normal browser. If it fails there, the URL/config is the problem.</li>
+  <li>In OBS Browser Source settings, click <strong>Refresh cache of current page</strong>.</li>
+  <li>Check that the URL starts with <code>https://</code> (not missing scheme).</li>
+</ul>
+
+<h2>Widget is blurry</h2>
+<ul>
+  <li>Match Browser Source <strong>Width/Height</strong> to the widget’s intended design size.</li>
+  <li>Scale down in OBS (scaling down looks sharper than scaling up).</li>
+</ul>
+
+<h2>Weather doesn’t update</h2>
+<ul>
+  <li>Wait a few minutes — weather providers update on intervals.</li>
+  <li>Force a reload once: <strong>Refresh cache of current page</strong>.</li>
+  <li>If you changed settings in the builder, make sure you pasted the <em>new</em> URL.</li>
+</ul>
+
+<h2>Icons missing</h2>
+<ul>
+  <li>Some ad-blockers or DNS filters can block icon/CDN domains. Try disabling them for the widget domain.</li>
+  <li>Test the URL in a clean browser profile.</li>
+</ul>
+
+<h2>OBS freezes for a few seconds on scene switch</h2>
+<ul>
+  <li>Disable <strong>Refresh browser when scene becomes active</strong> on Browser Sources that don’t need it.</li>
+  <li>Enable <strong>Shutdown source when not visible</strong> (especially if you have many scenes).</li>
+</ul>
+
+<div class="warn">
+  If you still see repeated freezes, check whether multiple Browser Sources are loading heavy web pages (alerts, chat, etc.)
+  at the same time as the weather widget.
+</div>
+
+<h2>Need help?</h2>
+<ul>
+  <li>Join the Discord: <a href="https://discord.gg/2yD6B2PTuQ" target="_blank" rel="noopener">discord.gg/2yD6B2PTuQ</a></li>
+  <li>Include screenshots of your Browser Source settings and the widget URL (redact private parts).</li>
+</ul>
+

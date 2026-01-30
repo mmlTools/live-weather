@@ -1,0 +1,37 @@
+<!-- meta: {"title": "Widget Builder", "subtitle": "Generate a URL that contains your widget configuration.", "pills": ["Builder", "Theme", "Units", "Location"]} -->
+
+<h1>Widget Builder</h1>
+<p class="lead">
+  The builder creates a URL that represents your configuration (theme, units, language, location, etc.).
+  You can keep multiple URLs for different scenes or layouts.
+</p>
+
+<h2>Common builder options</h2>
+<table>
+  <thead><tr><th>Option</th><th>What it changes</th><th>Tip</th></tr></thead>
+  <tbody>
+    <tr><td>Location</td><td>Where weather data is pulled from</td><td>Use a fixed city for consistent broadcasts</td></tr>
+    <tr><td>Units</td><td>°C/°F, wind units, etc.</td><td>Match your audience region</td></tr>
+    <tr><td>Theme</td><td>Layout and visuals</td><td>Keep one theme across all scenes</td></tr>
+    <tr><td>Language</td><td>Condition text localization</td><td>Useful for bilingual channels</td></tr>
+  </tbody>
+</table>
+
+<h2>Creating “variants”</h2>
+<p>You can keep multiple URLs:</p>
+<ul>
+  <li><strong>Compact</strong> widget for gameplay scenes</li>
+  <li><strong>Large</strong> widget for intro / BRB / Just Chatting</li>
+  <li><strong>Vertical</strong> layout for TikTok/Shorts capture</li>
+</ul>
+
+<div class="note">
+  Best practice: name your Browser Sources after the variant: <code>Weather (Compact)</code>, <code>Weather (BRB)</code>, etc.
+</div>
+
+<h2>Sharing your widget</h2>
+<p>
+  Because the widget is a URL, you can reuse it in Streamlabs, OBS on another PC, or a live webpage.
+  Treat it like a configuration link.
+</p>
+

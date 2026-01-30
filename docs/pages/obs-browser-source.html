@@ -1,0 +1,31 @@
+<!-- meta: {"title": "OBS Browser Source", "subtitle": "Correct source settings make the widget sharp, stable, and low maintenance.", "pills": ["OBS", "Browser Source", "Resolution", "FPS"]} -->
+
+<h1>OBS Browser Source</h1>
+<p class="lead">Live Weather runs inside OBS as a standard Browser Source (Chromium).</p>
+
+<h2>Create the source</h2>
+<ol>
+  <li><strong>Sources</strong> → <strong>+</strong> → <strong>Browser</strong></li>
+  <li>Paste your widget URL</li>
+  <li>Set width/height</li>
+  <li>Click OK</li>
+</ol>
+
+<h2>Update behavior</h2>
+<ul>
+  <li><strong>Refresh cache of current page</strong> reloads the widget.</li>
+  <li><strong>Shutdown source when not visible</strong> can reduce CPU usage (recommended for many scenes).</li>
+  <li><strong>Refresh browser when scene becomes active</strong> can force a clean update when you switch scenes.</li>
+</ul>
+
+<div class="warn">
+  If the widget flickers when changing scenes, try disabling <strong>Refresh browser when scene becomes active</strong> first.
+  If it gets “stuck”, enable it.
+</div>
+
+<h2>Capturing in Streamlabs Desktop</h2>
+<p>
+  Streamlabs has the same concept (Browser Source). The settings are similar:
+  paste the URL, set width/height, and configure refresh behavior.
+</p>
+

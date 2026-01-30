@@ -1,0 +1,54 @@
+<!-- meta: {"title": "Overview", "subtitle": "What Live Weather is, what it isn’t, and how it fits into your OBS workflow.", "pills": ["OBS", "Browser Source", "StreamRSC", "Weather"]} -->
+
+<h1>Live Weather</h1>
+<p class="lead">
+  Live Weather lets you add a clean, themeable weather widget to OBS Studio using a simple <strong>Browser Source URL</strong>.
+  You build the widget on <strong>weather.streamrsc.com</strong>, copy the generated URL, and paste it into OBS.
+</p>
+
+<div class="card-grid">
+  <div class="card">
+    <h3>✅ Designed for streamers</h3>
+    <p>Fast setup, minimal CPU/GPU impact, and works in any scene collection.</p>
+  </div>
+  <div class="card">
+    <h3>🎨 Themeable output</h3>
+    <p>Pick styles in the builder; keep a consistent look across scenes and overlays.</p>
+  </div>
+  <div class="card">
+    <h3>🌍 Accurate weather data</h3>
+    <p>Powered by OpenWeather-compatible data feeds behind the scenes.</p>
+  </div>
+  <div class="card">
+    <h3>🔗 URL-based workflow</h3>
+    <p>No file downloads required. Your widget is a URL you can reuse anywhere.</p>
+  </div>
+</div>
+
+<h2>How it works (conceptually)</h2>
+<ol>
+  <li>Open the builder at <strong>weather.streamrsc.com</strong>.</li>
+  <li>Choose location + theme + optional settings.</li>
+  <li>Copy the final widget URL.</li>
+  <li>Create an <strong>OBS Browser Source</strong> and paste the URL.</li>
+</ol>
+
+<div class="note">
+  <strong>Important:</strong> This documentation focuses on the <em>URL widget workflow</em>.
+  If you also downloaded a desktop/plugin package from StreamRSC, the output is the same: at the end you always use a Browser Source.
+</div>
+
+<h2>What you need</h2>
+<ul>
+  <li>OBS Studio (recommended: latest stable)</li>
+  <li>Internet access on the streaming PC (the widget is online)</li>
+  <li>A StreamRSC Live Weather widget URL</li>
+</ul>
+
+<h2>Quick links</h2>
+<ul>
+  <li><a href="#widget-builder">Widget Builder</a> — create your widget and copy the URL</li>
+  <li><a href="#obs-browser-source">OBS Browser Source</a> — paste the URL into OBS</li>
+  <li><a href="#troubleshooting">Troubleshooting</a> — fix black screens, scaling, refresh issues</li>
+</ul>
+

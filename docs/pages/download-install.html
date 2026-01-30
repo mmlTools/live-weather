@@ -1,0 +1,44 @@
+<!-- meta: {"title": "Download & Install", "subtitle": "Use the StreamRSC resource page and (optionally) keep a local copy of docs.", "pills": ["StreamRSC", "Download", "OBS"]} -->
+
+<h1>Download &amp; Install</h1>
+<p class="lead">
+  Live Weather is primarily a <strong>web widget</strong> you use in OBS via a Browser Source URL.
+  That means there is no complicated install in most cases.
+</p>
+
+<h2>Get Live Weather</h2>
+<ol>
+  <li>Open the StreamRSC resource page: <a href="https://streamrsc.com/r/live-weather-forecast-plugin-for-obs-studio" target="_blank" rel="noopener">Live Weather</a></li>
+  <li>Click <strong>Get / Download</strong> (depending on how StreamRSC is presenting it).</li>
+  <li>Open the builder at <strong>weather.streamrsc.com</strong> and generate your widget URL.</li>
+</ol>
+
+<div class="note">
+  If you see the word “plugin” on StreamRSC, think of it as <em>the Live Weather product</em>. The output you actually use in OBS is still a URL.
+</div>
+
+<h2>Do I need to install anything?</h2>
+<ul>
+  <li><strong>No</strong>, if you’re using the widget URL (recommended).</li>
+  <li><strong>Maybe</strong>, if you installed an optional helper/plugin that automates things. In that case follow its README and then come back to <a href="#setup">How to Setup</a>.</li>
+</ul>
+
+<h2>Keep docs offline (optional)</h2>
+<p>
+  This documentation is a static site. You can keep it locally and open <code>index.html</code> in a browser.
+  (Some browsers block <code>fetch()</code> from local files — see note below.)
+</p>
+
+<div class="warn">
+  <strong>Local file note:</strong> If you open <code>index.html</code> directly from disk, some browsers block loading <code>/pages</code>.
+  If that happens, serve the folder with a tiny local server (one command) and it will work.
+</div>
+
+<pre><code># Option A (Python)
+python -m http.server 8080
+
+# Option B (Node)
+npx serve .</code></pre>
+
+<p>Then open <code>http://localhost:8080</code> in your browser.</p>
+

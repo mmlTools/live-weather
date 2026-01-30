@@ -1,0 +1,30 @@
+<!-- meta: {"title": "URL Parameters", "subtitle": "How to safely tweak a widget URL (and what to avoid).", "pills": ["URL", "Parameters", "Sharing"]} -->
+
+<h1>URL Parameters</h1>
+<p class="lead">
+  Your widget URL typically includes query parameters that represent your configuration.
+  The exact parameter names may evolve over time, so treat this section as guidance, not a strict schema.
+</p>
+
+<h2>Safe edits</h2>
+<ul>
+  <li>Changing <strong>units</strong> (metric/imperial)</li>
+  <li>Changing <strong>language</strong></li>
+  <li>Switching a <strong>theme</strong> id/name (if the builder supports it)</li>
+</ul>
+
+<h2>What not to do</h2>
+<ul>
+  <li>Don’t remove unknown parameters “because they look messy” — they may contain versioning info.</li>
+  <li>Don’t paste your URL publicly if it contains private identifiers.</li>
+</ul>
+
+<h2>Cache-busting a refresh</h2>
+<p>If you need a one-time reload (for example after a theme update), append a dummy parameter like <code>&amp;v=2</code>.</p>
+
+<pre><code>https://weather.streamrsc.com/widget?...&amp;v=2</code></pre>
+
+<div class="note">
+  Use cache-busting sparingly. Normally you should rely on the widget’s internal update cycle.
+</div>
+

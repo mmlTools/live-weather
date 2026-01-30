@@ -1,0 +1,31 @@
+<!-- meta: {"title": "Performance & Caching", "subtitle": "Keep OBS responsive and avoid unnecessary refresh loops.", "pills": ["Performance", "CPU", "Caching"]} -->
+
+<h1>Performance &amp; Caching</h1>
+<p class="lead">
+  Live Weather is built to be light, but Browser Sources still consume resources.
+  These tips help you keep OBS smooth.
+</p>
+
+<h2>Recommended approach</h2>
+<ul>
+  <li>Prefer <strong>one</strong> weather Browser Source reused across scenes.</li>
+  <li>Enable <strong>Shutdown source when not visible</strong> if you have many scenes or widgets.</li>
+  <li>Avoid setting “Refresh browser when scene becomes active” on many sources at once.</li>
+</ul>
+
+<h2>Why “Refresh when scene becomes active” can hurt</h2>
+<p>
+  If you have multiple Browser Sources that all refresh on scene switch, OBS can stall briefly while Chromium reloads.
+  Use it only on sources that truly need it.
+</p>
+
+<h2>Network stability</h2>
+<ul>
+  <li>Wi‑Fi drops can cause the widget to appear frozen.</li>
+  <li>A quick manual <strong>Refresh cache of current page</strong> usually recovers it.</li>
+</ul>
+
+<div class="note">
+  If you stream on a PC with aggressive power saving, disable sleep for network adapters and browsers to avoid random stalls.
+</div>
+
