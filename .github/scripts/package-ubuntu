@@ -147,12 +147,6 @@ ${_usage_host:-}"
   read -r product_name product_version <<< \
     "$(jq -r '. | {name, version} | join(" ")' ${buildspec_file})"
 
-  # Ensure build artifacts exist. Some workflows call the packager directly.
-  if [[ ! -d ${project_root}/release/${config} || ! -d ${project_root}/build_${target##*-} ]] {
-    log_info "Build artifacts missing; running build first..."
-    ${project_root}/.github/scripts/build-ubuntu -t ${target} -c ${config} || return 2
-  }
-
   local -a cmake_args=()
   if (( _loglevel > 1 )) cmake_args+=(--verbose)
 

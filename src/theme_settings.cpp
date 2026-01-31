@@ -336,24 +336,24 @@ void ThemeSettingsDialog::buildUi()
 
                 // Accept: #RGB, #RGBA, #RRGGBB, #AARRGGBB (Qt), and #RRGGBBAA (converted)
                 QColor c;
-                c.setNamedColor(raw);
+		c.fromString(raw);
 
-                if (!c.isValid()) {
-                    // Try converting #RRGGBBAA -> #AARRGGBB
-                    QString h = raw;
-                    if (h.startsWith('#'))
-                        h = h.mid(1);
+		if (!c.isValid()) {
+			// Try converting #RRGGBBAA -> #AARRGGBB
+			QString h = raw;
+			if (h.startsWith('#'))
+				h = h.mid(1);
 
-                    if (h.size() == 8) {
-                        const QString rr = h.mid(0, 2);
-                        const QString gg = h.mid(2, 2);
-                        const QString bb = h.mid(4, 2);
-                        const QString aa = h.mid(6, 2);
-                        c.setNamedColor("#" + aa + rr + gg + bb);
-                    }
-                }
+			if (h.size() == 8) {
+				const QString rr = h.mid(0, 2);
+				const QString gg = h.mid(2, 2);
+				const QString bb = h.mid(4, 2);
+				const QString aa = h.mid(6, 2);
+				c.fromString("#" + aa + rr + gg + bb);
+			}
+		}
 
-                if (!c.isValid()) {
+		if (!c.isValid()) {
                     le->setStyleSheet("border:1px solid #fb7185; border-radius:6px;");
                     le->setToolTip("Invalid hex color. Examples: #RRGGBB, #AARRGGBB, #RRGGBBAA");
                     return;
