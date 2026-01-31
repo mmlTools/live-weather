@@ -169,6 +169,17 @@ ${_usage_host:-}"
     autoload -Uz setup_ubuntu && setup_ubuntu
   }
 
+  # ---------------------------------------------------------
+  # FIX: GitHub Ubuntu runners may not have libcurl *dev* files.
+  # Needed for <curl/curl.h> during CMake configure/build.
+  # ---------------------------------------------------------
+  if [[ ${host_os} == ubuntu && -n ${CI:-} ]] && command -v apt-get >/dev/null 2>&1; then
+    log_group "Installing Ubuntu dependencies (libcurl dev)..."
+    sudo apt-get update
+    sudo apt-get install -y --no-install-recommends libcurl4-openssl-dev pkg-config
+    log_group
+  fi
+
   local product_name
   local product_version
   read -r product_name product_version <<< \
