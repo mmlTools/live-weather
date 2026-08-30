@@ -8,6 +8,27 @@
   #include <QTextCodec>
 #endif
 
+QString default_themes_root_abs()
+{
+#ifdef _WIN32
+    const char *binaryPath = obs_get_module_binary_path(obs_current_module());
+    if (binaryPath && *binaryPath) {
+        QDir dir = QFileInfo(QString::fromUtf8(binaryPath)).absoluteDir(); // obs-plugins/64bit
+        if (dir.cdUp() && dir.cdUp()) {                                  // OBS/archive root
+            const QString rootThemes = dir.absoluteFilePath("themes");
+            if (QFileInfo(rootThemes).isDir())
+                return QFileInfo(rootThemes).absoluteFilePath();
+        }
+    }
+#endif
+
+    char *raw = obs_module_file("themes");
+    const QString moduleThemes = QString::fromUtf8(raw ? raw : "");
+    if (raw)
+        bfree(raw);
+    return QFileInfo(moduleThemes).absoluteFilePath();
+}
+
 QVector<ThemeInfo> enumerate_themes(const QString &themesRootAbs)
 {
     QVector<ThemeInfo> out;

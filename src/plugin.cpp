@@ -7,6 +7,7 @@
 #include "weather_apply.hpp"      // save_and_apply(..), weather_tick(..)
 #include "weather_location.hpp"   // ws_auto_location_enabled()
 #include "seed_defaults.hpp"
+#include "weather_themes.hpp"
 // No local HTTP server: Browser Source uses OBS local file loading.
 
 #include <obs-module.h>
@@ -73,12 +74,11 @@ bool obs_module_load(void)
     ws_load(ctx().settings);   // <-- now visible
 
     // If user didn't set a resources path yet, default to the module's "themes" directory.
-    if (ctx().settings.resourcesPath.trimmed().isEmpty()) {
-        char *p = obs_module_file("themes");
-        const QString raw = QString::fromUtf8(p ? p : "");
-        if (p) bfree(p);
-        if (!raw.isEmpty())
-            ctx().settings.resourcesPath = QFileInfo(raw).absoluteFilePath();
+    if (ctx().settings.resourcesPath.trimmed().isEmpty() ||
+        !QFileInfo(ctx().settings.resourcesPath.trimmed()).isDir()) {
+        const QString themesRoot = default_themes_root_abs();
+        if (!themesRoot.isEmpty())
+            ctx().settings.resourcesPath = themesRoot;
     }
 
     // UI: Dock (all settings live inside the dock)

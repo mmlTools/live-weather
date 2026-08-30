@@ -22,12 +22,12 @@ function(set_target_properties_plugin target)
 
   set_target_properties(${target} PROPERTIES VERSION 0 SOVERSION ${PLUGIN_VERSION})
 
-  install(TARGETS ${target} RUNTIME DESTINATION "${target}/bin/64bit" LIBRARY DESTINATION "${target}/bin/64bit")
+  install(TARGETS ${target} RUNTIME DESTINATION "obs-plugins/64bit" LIBRARY DESTINATION "obs-plugins/64bit")
 
   install(
     FILES "$<TARGET_PDB_FILE:${target}>"
     CONFIGURATIONS RelWithDebInfo Debug Release
-    DESTINATION "${target}/bin/64bit"
+    DESTINATION "obs-plugins/64bit"
     OPTIONAL
   )
 
@@ -75,7 +75,21 @@ function(target_install_resources target)
       source_group("Resources/${relative_path}" FILES "${data_file}")
     endforeach()
 
-    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/data/" DESTINATION "${target}/data" USE_SOURCE_PERMISSIONS)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/data/locale")
+      install(
+        DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/data/locale/"
+        DESTINATION "data/obs-plugins/${target}/locale"
+        USE_SOURCE_PERMISSIONS
+      )
+    endif()
+
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/data/themes")
+      install(
+        DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/data/themes/"
+        DESTINATION "themes"
+        USE_SOURCE_PERMISSIONS
+      )
+    endif()
 
     add_custom_command(
       TARGET ${target}

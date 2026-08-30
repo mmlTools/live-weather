@@ -12,7 +12,10 @@ struct ThemeInfo {
     bool    valid = false;
 };
 
-// Enumerate themes in data/obs-plugins/obs-weather/themes/*
 // Enumerate theme subfolders under a user-selected resources directory.
-// A theme is considered valid if it contains at least index.html.
+// A theme is valid when it contains both index.html and manifest.ini.
 QVector<ThemeInfo> enumerate_themes(const QString &themesRootAbs);
+
+// Bundled themes live at the archive/OBS root on Windows and in the module
+// data directory on other platforms.
+QString default_themes_root_abs();

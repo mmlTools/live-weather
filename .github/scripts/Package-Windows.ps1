@@ -71,6 +71,20 @@ function Package {
         throw "Release directory not found: ${ReleaseConfigDir}. Did you run Build-Windows.ps1 first?"
     }
 
+    $ExpectedDll = Join-Path $ReleaseConfigDir "obs-plugins/64bit/${ProductName}.dll"
+    $ExpectedLocale = Join-Path $ReleaseConfigDir "data/obs-plugins/${ProductName}/locale"
+    $ExpectedThemes = Join-Path $ReleaseConfigDir "themes"
+
+    if (-not (Test-Path -LiteralPath $ExpectedDll -PathType Leaf)) {
+        throw "Windows package layout is invalid: missing DLL at ${ExpectedDll}"
+    }
+    if (-not (Test-Path -LiteralPath $ExpectedLocale -PathType Container)) {
+        throw "Windows package layout is invalid: missing locale directory at ${ExpectedLocale}"
+    }
+    if (-not (Test-Path -LiteralPath $ExpectedThemes -PathType Container)) {
+        throw "Windows package layout is invalid: missing root themes directory at ${ExpectedThemes}"
+    }
+
     Log-Group "Archiving ${ProductName} (ZIP)..."
 
     $ZipPath = "${ProjectRoot}/release/${OutputName}.zip"

@@ -2,6 +2,7 @@
 #include "weather_apply.hpp"
 #include "weather_config.hpp"
 #include "weather_location.hpp"
+#include "weather_themes.hpp"
 #include <thread>
 
 // No local HTTP server.
@@ -53,15 +54,6 @@ static std::atomic_bool g_autoLocInFlight{false};
 #include <QLineEdit>
 #include <QLabel>
 
-// Absolute path to module data file (resolves to full path under OBS data)
-static QString moduleFileAbs(const QString &relPath)
-{
-    char *path = obs_module_file(relPath.toUtf8().constData());
-    const QString p = QString::fromUtf8(path ? path : "");
-    if (path) bfree(path);
-    return QFileInfo(p).absoluteFilePath();
-}
-
 // Atomic write (write tmp then rename)
 static bool write_atomic_file(const QString &destPath, const QByteArray &bytes)
 {
@@ -100,7 +92,7 @@ static QString resolve_themes_root_abs(const WeatherSettings &s)
         if (QFileInfo(p).isDir())
             return p;
     }
-    return moduleFileAbs("themes");
+    return default_themes_root_abs();
 }
 
 static QString resolve_theme_dir_abs(const WeatherSettings &s)

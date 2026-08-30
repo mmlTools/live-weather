@@ -331,11 +331,7 @@ static QString resolvedThemesRootAbs(const WeatherSettings &s)
 			return abs;
 	}
 
-	char *raw = obs_module_file("themes");
-	const QString r = QString::fromUtf8(raw ? raw : "");
-	if (raw)
-		bfree(raw);
-	return QFileInfo(r).absoluteFilePath();
+	return default_themes_root_abs();
 }
 
 static void persist_only(WeatherSettings &s)

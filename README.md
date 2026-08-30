@@ -89,8 +89,8 @@ Requirements include CMake 3.28+, OBS development files, Qt 5 or 6, and libcurl.
 ### Windows
 
 ```powershell
-cmake --preset windows-x64
-cmake --build --preset windows-x64
+cmake --preset windows-vs2026-x64
+cmake --build --preset windows-vs2026-x64
 ```
 
 ### macOS
