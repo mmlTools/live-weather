@@ -4,12 +4,12 @@
 #include <QVector>
 
 struct ThemeInfo {
-    QString id;          // folder name
-    QString name;        // manifest: name
-    QString description; // manifest: description
-    QString author;      // manifest: author
-    QString updated;     // manifest: last_update
-    bool    valid = false;
+	QString id;          // folder name
+	QString name;        // manifest: name
+	QString description; // manifest: description
+	QString author;      // manifest: author
+	QString updated;     // manifest: last_update
+	bool valid = false;
 };
 
 // Enumerate theme subfolders under a user-selected resources directory.

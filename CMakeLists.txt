@@ -71,7 +71,8 @@ else()
       target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE ${PC_CURL_LIBRARIES})
       target_compile_options(${CMAKE_PROJECT_NAME} PRIVATE ${PC_CURL_CFLAGS_OTHER})
     else()
-      message(FATAL_ERROR
+      message(
+        FATAL_ERROR
         "Could NOT find libcurl development files.\n"
         "Install libcurl dev package and re-run CMake:\n"
         "  - Ubuntu/Debian: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev\n"
@@ -109,36 +110,31 @@ endif()
 # -------------------------------
 # Sources
 # -------------------------------
-target_sources(${CMAKE_PROJECT_NAME} PRIVATE
-  src/plugin.cpp
-  src/seed_defaults.cpp
-  src/theme_settings.cpp
-  src/weather_apply.cpp
-  src/weather_config.cpp
-  src/weather_dock.cpp
-  src/weather_location.cpp
-  src/weather_state.cpp
-  src/weather_themes.cpp
-  src/win_location.cpp
-
-  # headers that contain Q_OBJECT (IMPORTANT for AUTOMOC)
-  src/include/theme_settings.hpp
+target_sources(
+  ${CMAKE_PROJECT_NAME}
+  PRIVATE
+    src/plugin.cpp
+    src/seed_defaults.cpp
+    src/theme_settings.cpp
+    src/weather_apply.cpp
+    src/weather_config.cpp
+    src/weather_dock.cpp
+    src/weather_location.cpp
+    src/weather_state.cpp
+    src/weather_themes.cpp
+    src/win_location.cpp
+    # headers that contain Q_OBJECT (IMPORTANT for AUTOMOC)
+    src/include/theme_settings.hpp
 )
 
-target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
-  ${CMAKE_CURRENT_SOURCE_DIR}/src
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/include
+target_include_directories(
+  ${CMAKE_PROJECT_NAME}
+  PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/src/include
 )
 
-target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
-  PLUGIN_NAME_STR="${_name}"
-  PLUGIN_VERSION_STR="${_version}"
-)
+target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE PLUGIN_NAME_STR="${_name}" PLUGIN_VERSION_STR="${_version}")
 
-set_target_properties(${CMAKE_PROJECT_NAME} PROPERTIES
-  CXX_STANDARD 20
-  CXX_STANDARD_REQUIRED YES
-)
+set_target_properties(${CMAKE_PROJECT_NAME} PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED YES)
 
 # Use the standard obs-cmake helper to apply correct output layout/name
 set_target_properties_plugin(${CMAKE_PROJECT_NAME} PROPERTIES
@@ -149,9 +145,8 @@ set_target_properties_plugin(${CMAKE_PROJECT_NAME} PROPERTIES
 # macOS artifact fix: produce .plugin bundle (not .so)
 # ---------------------------------------------------------
 if(APPLE)
-  set_target_properties(${CMAKE_PROJECT_NAME} PROPERTIES
-    BUNDLE TRUE
-    PREFIX ""
-    SUFFIX ".plugin"
+  set_target_properties(
+    ${CMAKE_PROJECT_NAME}
+    PROPERTIES BUNDLE TRUE PREFIX "" SUFFIX ".plugin"
   )
 endif()

@@ -148,8 +148,7 @@ function(_check_dependencies)
 
     if(EXISTS "${dependencies_dir}/.dependency_${dependency}_${arch}.sha256")
       file(
-        READ
-        "${dependencies_dir}/.dependency_${dependency}_${arch}.sha256"
+        READ "${dependencies_dir}/.dependency_${dependency}_${arch}.sha256"
         OBS_DEPENDENCY_${dependency}_${arch}_HASH
       )
     endif()
@@ -223,8 +222,10 @@ function(_check_dependencies)
 
   set(CMAKE_PREFIX_PATH ${CMAKE_PREFIX_PATH} CACHE PATH "CMake prefix search path" FORCE)
 
-  if(EXISTS "${dependencies_dir}/cmake/libobsConfig.cmake"
-     AND EXISTS "${dependencies_dir}/cmake/obs-frontend-apiConfig.cmake")
+  if(
+    EXISTS "${dependencies_dir}/cmake/libobsConfig.cmake"
+    AND EXISTS "${dependencies_dir}/cmake/obs-frontend-apiConfig.cmake"
+  )
     message(STATUS "Using installed OBS development files from ${dependencies_dir}")
   else()
     _setup_obs_studio()

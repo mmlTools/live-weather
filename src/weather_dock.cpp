@@ -275,10 +275,9 @@ static void populateLanguages(QComboBox *box, const QString &current)
 		const char *label;
 		const char *code;
 	};
-	const Lang langs[] = {{"English", "en"},     {"Romanian", "ro"}, {"German", "de"},
-			      {"French", "fr"},      {"Spanish", "es"},  {"Italian", "it"},
-			      {"Portuguese", "pt"},  {"Dutch", "nl"},    {"Polish", "pl"},
-			      {"Russian", "ru"}};
+	const Lang langs[] = {{"English", "en"}, {"Romanian", "ro"}, {"German", "de"},     {"French", "fr"},
+			      {"Spanish", "es"}, {"Italian", "it"},  {"Portuguese", "pt"}, {"Dutch", "nl"},
+			      {"Polish", "pl"},  {"Russian", "ru"}};
 
 	box->clear();
 	int currentIdx = -1;

@@ -37,43 +37,43 @@ QJsonObject theme_settings_effective_values(const QJsonObject &root);
 
 // Dialog that dynamically builds editors for fields in theme-settings.json
 class ThemeSettingsDialog final : public QDialog {
-    Q_OBJECT
+	Q_OBJECT
 public:
-    explicit ThemeSettingsDialog(const QString &themeDirAbs, QWidget *parent = nullptr);
+	explicit ThemeSettingsDialog(const QString &themeDirAbs, QWidget *parent = nullptr);
 
-    // Returns true if a settings file exists and was loaded.
-    bool isValid() const { return m_valid; }
+	// Returns true if a settings file exists and was loaded.
+	bool isValid() const { return m_valid; }
 
 private slots:
-    void onResetAll();
-    void onAccepted();
+	void onResetAll();
+	void onAccepted();
 
 private:
-    struct FieldUI {
-        QString key;
-        QString type;
-        QVariant def;
-        QVariant cur;
-        QPointer<QWidget> editor; // primary widget
-        QPointer<QWidget> extra;  // optional (e.g., value label)
-        QJsonObject raw;
-    };
+	struct FieldUI {
+		QString key;
+		QString type;
+		QVariant def;
+		QVariant cur;
+		QPointer<QWidget> editor; // primary widget
+		QPointer<QWidget> extra;  // optional (e.g., value label)
+		QJsonObject raw;
+	};
 
-    bool load();
-    void buildUi();
-    void syncUiFromJson();
-    void syncJsonFromUi();
+	bool load();
+	void buildUi();
+	void syncUiFromJson();
+	void syncJsonFromUi();
 
-    QVariant fieldEffective(const QJsonObject &field) const;
-    QVariant jsonToVariant(const QJsonValue &v) const;
-    QJsonValue variantToJson(const QVariant &v) const;
-    bool isEmptyValueForType(const QString &type, const QVariant &v) const;
-    bool equalsJsonDefault(const QVariant &v, const QVariant &def) const;
+	QVariant fieldEffective(const QJsonObject &field) const;
+	QVariant jsonToVariant(const QJsonValue &v) const;
+	QJsonValue variantToJson(const QVariant &v) const;
+	bool isEmptyValueForType(const QString &type, const QVariant &v) const;
+	bool equalsJsonDefault(const QVariant &v, const QVariant &def) const;
 
-    QString m_themeDirAbs;
-    QString m_path;
-    QJsonObject m_root;
-    bool m_valid = false;
+	QString m_themeDirAbs;
+	QString m_path;
+	QJsonObject m_root;
+	bool m_valid = false;
 
-    QMap<QString, FieldUI> m_fields;
+	QMap<QString, FieldUI> m_fields;
 };
