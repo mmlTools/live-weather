@@ -92,9 +92,20 @@ body{
 }
 
 .ow-icon{
-  width: 56px;
-  height: 56px;
-  image-rendering: auto;
+  width: 38px;
+  height: 38px;
+  color: var(--fg);
+}
+
+.ow-icon svg{
+  display:block;
+  width:100%;
+  height:100%;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
 }
 
 .ow-stack{ min-width: 0; }

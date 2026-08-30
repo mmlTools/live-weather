@@ -2,6 +2,7 @@
 #include "weather_config.hpp"
 #include <util/config-file.h>
 #include <QRegularExpression>
+#include <QStringList>
 
 static QString extractThemeIdFromOverlayUrl(const QString &overlayUrl)
 {
@@ -18,7 +19,6 @@ void ws_load(WeatherSettings &s)
     config_t *cfg = obs_frontend_get_profile_config();
     if (!cfg) return;
 
-    s.apiKey  = qstr(config_get_string(cfg, CFG_SECTION, "api_key"));
     s.locationMode = qstr(config_get_string(cfg, CFG_SECTION, "location_mode"));
     s.city    = qstr(config_get_string(cfg, CFG_SECTION, "city"));
     s.lat     = qstr(config_get_string(cfg, CFG_SECTION, "lat"));
@@ -50,14 +50,12 @@ void ws_load(WeatherSettings &s)
     }
     if (s.themeId.isEmpty()) s.themeId = "default";
 
-    if (s.locationMode.isEmpty()) s.locationMode = "coords";
-    if (s.locationMode != "coords" && s.locationMode != "city") s.locationMode = "coords";
     if (s.locationMode != "coords" && s.locationMode != "city") s.locationMode = "coords";
 
     if (s.units.isEmpty()) s.units = "metric";
-    if (s.lang.isEmpty())  s.lang  = "en";
-    if (s.locationMode.isEmpty()) s.locationMode = "coords";
-    if (s.intervalSec <= 0) s.intervalSec = 60;
+    const QStringList supportedLanguages = {"en", "ro", "de", "fr", "es", "it", "pt", "nl", "pl", "ru"};
+    if (!supportedLanguages.contains(s.lang, Qt::CaseInsensitive)) s.lang = "en";
+    if (s.intervalSec < 60) s.intervalSec = 300;
     if (s.browserSourceName.isEmpty()) s.browserSourceName = "Weather Overlay";
 }
 
@@ -66,7 +64,6 @@ void ws_save(const WeatherSettings &s)
     config_t *cfg = obs_frontend_get_profile_config();
     if (!cfg) return;
 
-    config_set_string(cfg, CFG_SECTION, "api_key", s.apiKey.toUtf8().constData());
     config_set_string(cfg, CFG_SECTION, "location_mode", s.locationMode.toUtf8().constData());
     config_set_string(cfg, CFG_SECTION, "city", s.city.toUtf8().constData());
     config_set_string(cfg, CFG_SECTION, "lat",     s.lat.toUtf8().constData());
@@ -84,6 +81,7 @@ void ws_save(const WeatherSettings &s)
     // Clean up deprecated keys (optional)
     config_remove_value(cfg, CFG_SECTION, "overlay_url");
     config_remove_value(cfg, CFG_SECTION, "theme");
+    config_remove_value(cfg, CFG_SECTION, "api_key");
 
     config_save(cfg);
 }

@@ -1,0 +1,46 @@
+<!-- meta: {"title":"Theme creator","subtitle":"Design an OBS weather overlay, preview it live, and download a ready-to-install theme.","pills":["Free","Live preview","ZIP export","No upload"]} -->
+<p class="lead">Create a polished theme without writing code. The creator runs locally in your browser and exports the required <code>index.html</code>, <code>manifest.ini</code>, and <code>theme-settings.json</code> files in one ZIP.</p>
+<div class="note"><strong>Your design stays private.</strong> No theme values or files are uploaded. The preview uses sample data; the exported theme connects to Open-Meteo after you select it in OBS.</div>
+
+<div class="builder" data-theme-builder>
+  <section class="builder__controls" aria-label="Theme controls">
+    <h2>Design</h2>
+    <div class="builder__field"><label for="builderName">Theme name</label><input id="builderName" data-builder="name" value="Studio Weather"></div>
+    <div class="builder__field"><label for="builderAuthor">Author</label><input id="builderAuthor" data-builder="author" value="Your name"></div>
+    <div class="builder__inline">
+      <div class="builder__field"><label for="builderBg">Background</label><input id="builderBg" data-builder="background" type="color" value="#101827"></div>
+      <div class="builder__field"><label for="builderText">Text</label><input id="builderText" data-builder="text" type="color" value="#ffffff"></div>
+    </div>
+    <div class="builder__inline">
+      <div class="builder__field"><label for="builderAccent">Accent</label><input id="builderAccent" data-builder="accent" type="color" value="#62a8ff"></div>
+      <div class="builder__field"><label for="builderFont">Font</label><select id="builderFont" data-builder="font"><option>Arial</option><option>Segoe UI</option><option>Helvetica</option><option>Verdana</option><option>Tahoma</option><option>Georgia</option></select></div>
+    </div>
+    <div class="builder__field"><label for="builderOpacity">Background opacity <output data-output="opacity">90%</output></label><input id="builderOpacity" data-builder="opacity" type="range" min="0" max="100" value="90"></div>
+    <div class="builder__field"><label for="builderRadius">Corner radius <output data-output="radius">12px</output></label><input id="builderRadius" data-builder="radius" type="range" min="0" max="36" value="12"></div>
+    <div class="builder__field"><label for="builderSize">Text size <output data-output="size">18px</output></label><input id="builderSize" data-builder="size" type="range" min="12" max="30" value="18"></div>
+    <label class="builder__check"><input data-builder="compact" type="checkbox"> Compact layout (hide details)</label>
+    <label class="builder__check"><input data-builder="clock" type="checkbox" checked> Show local clock</label>
+    <div class="builder__actions"><button class="button button--primary" type="button" data-builder-download>Download theme ZIP</button><button class="button button--quiet" type="button" data-builder-reset>Reset</button></div>
+    <div class="builder-message" data-builder-message aria-live="polite"></div>
+  </section>
+  <section class="builder__preview" aria-label="Live preview">
+    <h2>OBS preview · 540 × 180</h2>
+    <div class="preview-stage">
+      <div class="theme-preview" data-builder-preview>
+        <div class="theme-preview__top">
+          <div class="theme-preview__weather"><div class="theme-preview__icon">☀</div><div><div class="theme-preview__city">Bucharest</div><div class="theme-preview__condition">Clear sky · <span data-preview-clock>19:42</span></div></div></div>
+          <div class="theme-preview__temp">24°</div>
+        </div>
+        <div class="theme-preview__metrics"><span>Feels like <strong>24°</strong></span><span>Humidity <strong>48%</strong></span><span>Wind <strong>2.8 m/s</strong></span></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<h2>Install the exported theme</h2>
+<ol class="step-list">
+  <li>Extract the ZIP into a folder you can keep permanently.</li>
+  <li>In the Weather dock, set <strong>Resources Path</strong> to the extracted folder that contains your theme folder.</li>
+  <li>Click the refresh icon, select your new theme, then choose <strong>Save &amp; Apply</strong>.</li>
+  <li>Use the gear button beside the theme to adjust the same settings later inside OBS.</li>
+</ol>

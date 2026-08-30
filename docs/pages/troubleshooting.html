@@ -1,45 +1,6 @@
-<!-- meta: {"title": "Troubleshooting", "subtitle": "Fix missing dock, no themes, source not updating, and common install issues.", "pills": ["Fix", "Install", "Themes", "Source"]} -->
-
-<h1>Troubleshooting</h1>
-<p class="lead">Most problems are install paths, theme folder structure, or selecting the wrong source.</p>
-
-<h2>The dock doesn’t appear</h2>
-<ul>
-  <li>Confirm the plugin is installed into the correct OBS plugin folder for your OS/build.</li>
-  <li>Restart OBS after install.</li>
-  <li>Check OBS logs for plugin load errors (missing deps, wrong architecture).</li>
-</ul>
-
-<h2>Target source dropdown is empty</h2>
-<ul>
-  <li>Create at least one Browser Source in OBS.</li>
-  <li>Wait a moment after startup — the plugin retries population shortly after OBS finishes loading.</li>
-  <li>If you created the source after opening the dock, it should appear automatically (source watcher).</li>
-</ul>
-
-<h2>Themes list is empty</h2>
-<ul>
-  <li>Set <strong>Resources Path</strong> to the folder that contains theme folders.</li>
-  <li>Each theme folder must contain <code>index.html</code>.</li>
-  <li>Click <strong>Re-scan Themes</strong>.</li>
-</ul>
-
-<h2>Applying a theme does nothing</h2>
-<ul>
-  <li>Make sure you selected a <strong>Browser Source</strong>, not a disabled “Other Sources” entry.</li>
-  <li>Open the Browser Source properties and confirm Local file points to the theme <code>index.html</code>.</li>
-  <li>Trigger a refresh: Browser Source → <strong>Refresh cache of current page</strong>.</li>
-</ul>
-
-<h2>OBS freezes when auto-detect location runs</h2>
-<ul>
-  <li>Disable auto-location or increase interval.</li>
-  <li>Avoid very small intervals (e.g., 5–10s) unless you know what you’re doing.</li>
-</ul>
-
-<h2>Need help fast?</h2>
-<ul>
-  <li>Discord: <a href="https://discord.gg/2yD6B2PTuQ" target="_blank" rel="noopener">discord.gg/2yD6B2PTuQ</a></li>
-  <li>Include: OS, OBS version, plugin version, and a screenshot of the dock + Browser Source properties.</li>
-</ul>
-
+<!-- meta: {"title":"Troubleshooting","subtitle":"Fast checks for the most common installation, theme, and weather problems.","pills":["Diagnostics","OBS log","Fixes"]} -->
+<h2>The dock is missing</h2><ul><li>Restart OBS after installation.</li><li>Confirm the plugin architecture matches OBS (normally x64).</li><li>Open <strong>Help → Log Files → View Current Log</strong> and search for <code>live-weather</code>.</li></ul>
+<h2>No themes appear</h2><ul><li>Resources Path must point to the parent of the theme folders.</li><li>Every theme needs both <code>index.html</code> and <code>manifest.ini</code>.</li><li>Use the refresh button after adding files.</li></ul>
+<h2>The source is blank</h2><ul><li>Confirm a Browser Source—not another source type—is selected.</li><li>Choose <strong>Save &amp; Apply</strong>, then inspect Browser Source properties and verify Local file points to the theme.</li><li>Make sure the theme folder is writable so <code>config.json</code> can be created.</li><li>Set coordinates manually to rule out a failed location lookup.</li></ul>
+<h2>“Weather fetch failed” or “Weather unavailable”</h2><ul><li>Check internet access and DNS filtering for <code>api.open-meteo.com</code>.</li><li>Confirm latitude and longitude are present.</li><li>Use an interval of at least 60 seconds.</li><li>Older custom themes may still expect an OpenWeather <code>api_key</code>; migrate them to schema 2.</li></ul>
+<h2>Need support?</h2><p>Share your OS, OBS version, plugin version, current OBS log, and a screenshot of the dock in the <a href="https://discord.gg/2yD6B2PTuQ" target="_blank" rel="noopener">support community</a>. Remove any location details you do not want to share.</p>

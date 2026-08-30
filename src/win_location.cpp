@@ -2,6 +2,7 @@
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Devices.Geolocation.h>
 #include <QString>
+#include <functional>
 #include <thread>
 
 using namespace winrt;

@@ -1,23 +1,6 @@
-<!-- meta: {"title": "Location", "subtitle": "Manual location vs optional auto-detect, and how updates are scheduled.", "pills": ["Location", "Auto-detect", "Interval"]} -->
-
-<h1>Location</h1>
-<p class="lead">
-  Themes need a location to render meaningful weather. The plugin can store your location settings and (optionally) auto-detect.
-</p>
-
-<h2>Manual location</h2>
-<ul>
-  <li>Set your city/coordinates in the dock (depending on your build’s fields).</li>
-  <li>Click <strong>Apply</strong> to write config for the theme and refresh the Browser Source.</li>
-</ul>
-
-<h2>Auto-detect (optional)</h2>
-<p>
-  Some builds include an optional auto-location feature. When enabled, the plugin runs a lightweight timer to update location on an interval,
-  then writes config so the theme sees the new location on next refresh.
-</p>
-
-<div class="warn">
-  If auto-detect causes stutters, increase the interval or disable it. Avoid very small intervals to prevent “busy loop” behavior.
-</div>
-
+<!-- meta: {"title":"Location","subtitle":"Choose a city, enter coordinates, or use optional auto-detection.","pills":["Nominatim","Coordinates","Privacy"]} -->
+<h2>City search</h2><p>Enter a city or place name and choose <strong>Search</strong>. The plugin sends that text to OpenStreetMap Nominatim and stores the returned latitude and longitude. A more specific query such as <code>Paris, FR</code> helps when names are ambiguous.</p>
+<h2>Manual coordinates</h2><p>Latitude must be between −90 and 90; longitude must be between −180 and 180. Manual coordinates are the most predictable option for a fixed studio or venue.</p>
+<h2>Auto-detect</h2><p>On Windows, the plugin tries the operating system’s location service first. Otherwise it uses an IP-geolocation service. IP results are approximate and may point to the ISP or nearest city.</p>
+<div class="warn"><strong>Privacy:</strong> auto-detection contacts third-party geolocation services and sends your public IP as part of a normal web request. Leave it disabled and use manual coordinates if that is not acceptable.</div>
+<h2>How often location updates</h2><p>While auto-detect is enabled, location refreshes just before the configured weather interval. Network work runs away from the OBS UI thread.</p>

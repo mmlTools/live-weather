@@ -1,133 +1,68 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>OBS Weather Plugin • Documentation</title>
-  <meta name="description" content="OBS Weather Plugin documentation: theme system, dock UI, Browser Source local-file workflow, and troubleshooting." />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/site.css" />
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8021810602774098" crossorigin="anonymous"></script>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-K6K54M4MV6"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){ dataLayer.push(arguments); }
-    gtag('js', new Date());
-    gtag('config', 'G-K6K54M4MV6');
-  </script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Live Weather documentation</title>
+  <meta name="description" content="Installation, setup, theming, and troubleshooting for the Live Weather plugin for OBS Studio.">
+  <link rel="stylesheet" href="assets/css/site.css">
 </head>
-
 <body>
-  <a class="skip-link" href="#content">Skip to content</a>
-
-  <div class="layout">
-    <aside class="sidebar" id="sidebar" aria-label="Sidebar navigation">
-      <div class="brand">
-        <a class="brand__title" href="#overview">OBS Weather</a>
-        <div class="brand__tag">Plugin documentation — dock UI, themes, and local file Browser Source setup</div>
-
-        <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Toggle navigation" aria-expanded="false">
-          <span aria-hidden="true">☰</span>
-        </button>
+  <a class="skip-link" href="#docContent">Skip to content</a>
+  <header class="site-header">
+    <button class="icon-button mobile-only" id="sidebarToggle" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+    <a class="wordmark" href="#overview" aria-label="Live Weather documentation home"><span class="wordmark__mark" aria-hidden="true">☁</span><span>Live Weather</span></a>
+    <span class="header-label">Documentation</span>
+    <nav class="header-actions" aria-label="Project links">
+      <a href="https://streamrsc.com/r/live-weather-forecast-plugin-for-obs-studio" target="_blank" rel="noopener">Download</a>
+      <a class="button button--primary" href="#quickstart">Get started</a>
+    </nav>
+  </header>
+  <div class="wiki-layout">
+    <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
+      <div class="search-wrap">
+        <label class="sr-only" for="navSearch">Search documentation</label>
+        <input id="navSearch" type="search" placeholder="Search documentation" autocomplete="off">
+        <span class="search-key" aria-hidden="true">/</span>
       </div>
-
-      <div class="sidebar-search">
-        <label class="sr-only" for="navSearch">Search documentation navigation</label>
-        <input id="navSearch" class="sidebar-search__input" type="search" placeholder="Search docs…" autocomplete="off" />
-      </div>
-
-      <nav class="nav" aria-label="Documentation">
+      <nav class="nav" aria-label="Documentation pages">
         <a class="nav__link" href="#overview" data-nav="overview">Overview</a>
-
-        <div class="nav__section">Get Started</div>
-        <a class="nav__link" href="#download-install" data-nav="download-install">Download &amp; Install</a>
+        <div class="nav__section">Getting started</div>
+        <a class="nav__link" href="#download-install" data-nav="download-install">Download and install</a>
         <a class="nav__link" href="#quickstart" data-nav="quickstart">Quickstart</a>
-
-        <div class="nav__section">Dock & Workflow</div>
-        <a class="nav__link" href="#dock-ui" data-nav="dock-ui">Dock UI</a>
-        <a class="nav__link" href="#browser-source-targeting" data-nav="browser-source-targeting">Target Browser Source</a>
-        <a class="nav__link" href="#themes" data-nav="themes">Themes</a>
-        <a class="nav__link" href="#theme-settings" data-nav="theme-settings">Theme Settings</a>
+        <a class="nav__link" href="#dock-ui" data-nav="dock-ui">Dock reference</a>
         <a class="nav__link" href="#location" data-nav="location">Location</a>
-
-        <div class="nav__section">Advanced</div>
-        <a class="nav__link" href="#config-files" data-nav="config-files">Config Files</a>
+        <div class="nav__section">Themes</div>
+        <a class="nav__link nav__link--featured" href="#theme-builder" data-nav="theme-builder">Theme creator <span>New</span></a>
+        <a class="nav__link" href="#themes" data-nav="themes">Theme format</a>
+        <a class="nav__link" href="#theme-settings" data-nav="theme-settings">Theme settings</a>
+        <a class="nav__link" href="#browser-source-targeting" data-nav="browser-source-targeting">Browser Source</a>
+        <div class="nav__section">Reference</div>
+        <a class="nav__link" href="#weather-data" data-nav="weather-data">Weather data</a>
+        <a class="nav__link" href="#config-files" data-nav="config-files">Configuration files</a>
         <a class="nav__link" href="#performance" data-nav="performance">Performance</a>
         <a class="nav__link" href="#troubleshooting" data-nav="troubleshooting">Troubleshooting</a>
-
-        <div class="nav__section">Reference</div>
         <a class="nav__link" href="#faq" data-nav="faq">FAQ</a>
         <a class="nav__link" href="#changelog" data-nav="changelog">Changelog</a>
-        <a class="nav__link" href="#ai-prompt" data-nav="ai-prompt">AI Prompt</a>
         <a class="nav__link" href="#credits" data-nav="credits">Credits</a>
       </nav>
-
-      <div class="sidebar-footer">
-        <div class="sidebar-footer__section">
-          <div class="sidebar-footer__title">Community</div>
-          <ul class="sidebar-links">
-            <li><a href="https://discord.gg/2yD6B2PTuQ" target="_blank" rel="noopener">💬 Discord</a></li>
-            <li><a href="https://www.facebook.com/groups/freestreamerspromotion" target="_blank" rel="noopener">📘 Facebook Group</a></li>
-            <li><a href="https://mastodon.social/@streamrsc" target="_blank" rel="me noopener">🐘 Mastodon</a></li>
-            <li><a href="https://x.com/streamcd_net" target="_blank" rel="noopener">🐦 X (Twitter)</a></li>
-          </ul>
-        </div>
-        <div class="sidebar-footer__section">
-          <div class="sidebar-footer__title">Support</div>
-          <ul class="sidebar-links">
-            <li><a href="https://ko-fi.com/mmltech" target="_blank" rel="noopener">☕ Ko-fi (MMLTech)</a></li>
-          </ul>
-        </div>
-        <div class="sidebar-footer__meta">
-          <span class="muted">Made for StreamRSC ecosystem</span>
-        </div>
-      </div>
+      <div class="sidebar-meta"><a href="https://discord.gg/2yD6B2PTuQ" target="_blank" rel="noopener">Support</a><span>•</span><a href="https://ko-fi.com/mmltech" target="_blank" rel="noopener">Ko-fi</a></div>
     </aside>
-
-    <main class="content" id="content" tabindex="-1">
-      <header class="content-header">
-        <div>
-          <div class="content-header__title" data-page-title>Loading…</div>
-          <div class="muted" data-page-subtitle></div>
-        </div>
-        <div class="content-header__actions">
-          <a class="btn btn--ghost" href="#ai-prompt">AI Prompt</a>
-          <a class="btn btn--primary" href="https://streamrsc.com/r/live-weather-forecast-plugin-for-obs-studio" target="_blank" rel="noopener">Download</a>
-        </div>
-      </header>
-
-      <div class="pillRow" id="docPills" aria-label="Topic tags"></div>
-
-      <div class="ad ad--responsive" aria-label="Advertisement">
-        <!-- OBS_W_HORIZONTAL_RESPONSIVE -->
-        <ins class="adsbygoogle"
-             style="display:block"
-             data-ad-client="ca-pub-8021810602774098"
-             data-ad-slot="7434839058"
-             data-ad-format="auto"
-             data-full-width-responsive="true"></ins>
-        <script>
-          try { (adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
-        </script>
+    <main class="main" id="content">
+      <div class="article-header">
+        <div class="eyebrow">Live Weather wiki</div>
+        <h1 data-page-title>Loading…</h1>
+        <p data-page-subtitle></p>
+        <div class="pill-row" id="docPills" aria-label="Page topics"></div>
       </div>
-
       <article id="docContent" class="doc" aria-live="polite"></article>
-
-      <footer class="footer">
-        <div class="footer__inner">
-          <div class="footer__left">
-            <span class="muted">© 2026 • OBS Weather Plugin documentation</span>
-          </div>
-          <div class="footer__right">
-            <a href="https://streamrsc.com" target="_blank" rel="noopener">streamrsc.com</a>
-          </div>
-        </div>
-      </footer>
+      <footer class="footer">Live Weather for OBS Studio · <a href="https://streamrsc.com" target="_blank" rel="noopener">StreamRSC</a></footer>
     </main>
+    <aside class="toc" aria-label="On this page"><div class="toc__title">On this page</div><nav id="pageToc"></nav></aside>
   </div>
-
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+  <script src="assets/js/theme-builder.js" defer></script>
   <script src="assets/js/app.js" defer></script>
 </body>
 </html>

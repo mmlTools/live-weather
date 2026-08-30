@@ -1,44 +1,15 @@
-<!-- meta: {"title": "Quickstart", "subtitle": "From fresh install to a working theme in one pass.", "pills": ["Quickstart", "Browser Source", "Apply"]} -->
-
-<h1>Quickstart</h1>
-<p class="lead">Do this once, then you’ll just switch themes/settings from the dock.</p>
-
-<h2>Step 1 — Create a Browser Source</h2>
-<ol>
-  <li>OBS → <strong>Sources</strong> → <strong>+</strong> → <strong>Browser</strong></li>
-  <li>Name it: <code>Weather</code></li>
-  <li>Click <strong>OK</strong> (we’ll let the plugin set it to local file)</li>
+<!-- meta: {"title":"Quickstart","subtitle":"From installation to a live overlay in about two minutes.","pills":["Setup","Browser Source","No API key"]} -->
+<p class="lead">The bundled theme no longer needs an OpenWeather account or API key.</p>
+<ol class="step-list">
+  <li>In OBS, add a <strong>Browser Source</strong> to your scene and name it <code>Weather Overlay</code>. Its initial URL does not matter.</li>
+  <li>Open <strong>View → Docks → Weather</strong>.</li>
+  <li>Select that source in <strong>Browser Source</strong>. Leave <strong>Resources Path</strong> on the bundled themes folder and select <strong>Default Weather</strong>.</li>
+  <li>Enter a city and choose <strong>Search</strong>, or enable <strong>Auto-detect location</strong>. Confirm that latitude and longitude are filled in.</li>
+  <li>Choose units, condition language, and an update interval. Five minutes is a sensible default.</li>
+  <li>Select <strong>Save &amp; Apply</strong>. Resize the Browser Source to roughly 720 × 220, then position it in your scene.</li>
 </ol>
-
-<h2>Step 2 — Open the OBS Weather dock</h2>
-<p>Enable the dock from the OBS docks menu (see <a href="#download-install">Download &amp; Install</a>).</p>
-
-<h2>Step 3 — Target the Browser Source</h2>
-<ul>
-  <li>In the dock, pick your <strong>Browser Source</strong> from the source dropdown.</li>
-  <li>The list highlights Browser Sources and disables other source types.</li>
-</ul>
-
-<h2>Step 4 — Choose Resources Path and Theme</h2>
-<ol>
-  <li>Set <strong>Resources Path</strong> to the folder that contains your theme folders.</li>
-  <li>Click <strong>Re-scan Themes</strong> if you added/removed themes.</li>
-  <li>Select a theme from the theme dropdown.</li>
-</ol>
-
-<h2>Step 5 — Apply</h2>
-<p>
-  Click <strong>Apply</strong>. The plugin will configure the selected Browser Source to:
-</p>
-<ul>
-  <li>Enable <strong>Local file</strong></li>
-  <li>Set <strong>Local file</strong> → <code>&lt;theme&gt;/index.html</code></li>
-  <li>Write the theme <code>config.json</code> / theme settings as needed</li>
-  <li>Optionally trigger a Browser Source refresh (equivalent to “Refresh cache of current page”)</li>
-</ul>
-
-<div class="note">
-  If your theme doesn’t appear, it’s usually missing <code>index.html</code> or the Resources Path is wrong.
-  See <a href="#themes">Themes</a>.
-</div>
-
+<div class="note"><strong>Expected result:</strong> the source switches to Local file mode and displays current weather within a few seconds.</div>
+<h2>Customize the bundled theme</h2>
+<p>Select the gear button beside <strong>Theme</strong>. Change colors, typography, card radius, or clock options, save, and the Browser Source will refresh.</p>
+<h2>Use your own design</h2>
+<p>Open the <a href="#theme-builder">theme creator</a>, customize the preview, download the ZIP, and follow its installation steps.</p>

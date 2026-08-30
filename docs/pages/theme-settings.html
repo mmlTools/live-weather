@@ -1,83 +1,25 @@
-<!-- meta: {"title": "Theme Settings", "subtitle": "Dynamic theme controls including color, layout, and system font selection.", "pills": ["theme-settings.json", "Controls", "Font Picker"]} -->
-
-<h1>Theme Settings</h1>
-<p class="lead">
-  If a theme provides a <code>theme-settings.json</code> file in its root folder, the plugin can load it,
-  render editable controls in the dock, and write values back so the theme can react.
-</p>
-
-<h2>File location</h2>
-<pre><code>&lt;ThemeFolder&gt;/theme-settings.json</code></pre>
-
-<h2>Schema (example)</h2>
+<!-- meta: {"title":"Theme settings","subtitle":"Expose safe visual controls in the OBS dock.","pills":["JSON","Dynamic controls","Defaults"]} -->
+<p class="lead">When <code>theme-settings.json</code> exists, a gear button appears beside the selected theme. The plugin builds the settings dialog from this file.</p>
+<h2>Example</h2>
 <pre><code>{
-  "bgcolor": {
+  "accent": {
     "type": "color",
-    "label": "Background Color",
-    "default": "#00000000",
+    "label": "Accent color",
+    "default": "#62A8FFFF",
     "value": null
   },
-  "font": {
-    "type": "font-picker",
-    "label": "Font Family",
-    "default": "Arial",
-    "value": null
-  },
-  "bgopacity": {
+  "radius": {
     "type": "range",
-    "label": "Background Opacity",
-    "default": 85,
-    "value": null
-  },
-  "cardRadius": {
-    "type": "range",
-    "label": "Card Corner Radius",
-    "default": 10,
-    "value": null
-  },
-  "textcolor": {
-    "type": "color",
-    "label": "Text Color",
-    "default": "#FFFFFFFF",
+    "label": "Corner radius",
+    "min": 0,
+    "max": 36,
+    "step": 1,
+    "default": 12,
     "value": null
   }
 }</code></pre>
-
-<h2>Supported input types</h2>
-<ul>
-  <li><code>color</code> — color picker (hex, RGBA depending on theme)</li>
-  <li><code>number</code> — numeric input</li>
-  <li><code>text</code> — free text string</li>
-  <li><code>range</code> — slider-based numeric input</li>
-  <li><code>bool</code> — checkbox (true / false)</li>
-  <li><code>font-picker</code> — dropdown listing <strong>system-installed fonts</strong></li>
-</ul>
-
-<h2>Font picker behavior</h2>
-<p>
-  The <code>font-picker</code> type renders a selector populated with fonts available on the user’s system.
-  When a font is selected:
-</p>
-<ul>
-  <li>The chosen font family name is written to <code>value</code>.</li>
-  <li>If <code>value</code> is <code>null</code>, the theme must fall back to <code>default</code>.</li>
-  <li>The theme is responsible for applying the font (usually via CSS <code>font-family</code>).</li>
-</ul>
-
-<div class="note">
-  Font availability depends on the operating system. Themes should always provide sensible fallbacks
-  (e.g. <code>"Arial, Helvetica, sans-serif"</code>) to avoid missing-glyph issues.
-</div>
-
-<h2>Value resolution rules</h2>
-<ul>
-  <li>If <code>value</code> is <code>null</code> or empty → use <code>default</code>.</li>
-  <li>The plugin preserves both fields; it does not auto-merge them.</li>
-  <li>The theme decides how to interpret and apply values.</li>
-</ul>
-
-<div class="warn">
-  Avoid hard-coding font files inside themes unless absolutely necessary.
-  System fonts load instantly and keep Browser Source performance optimal.
-</div>
-
+<h2>Supported types</h2>
+<table><thead><tr><th>Type</th><th>Control</th><th>Useful fields</th></tr></thead><tbody><tr><td><code>color</code></td><td>Color picker with alpha</td><td><code>default</code>, <code>value</code></td></tr><tr><td><code>bool</code></td><td>Checkbox</td><td><code>default</code>, <code>value</code></td></tr><tr><td><code>select</code></td><td>Dropdown</td><td><code>options</code></td></tr><tr><td><code>range</code></td><td>Slider and number</td><td><code>min</code>, <code>max</code>, <code>step</code></td></tr><tr><td><code>number</code></td><td>Number field</td><td><code>min</code>, <code>max</code>, <code>step</code></td></tr><tr><td><code>text</code> / <code>string</code></td><td>Text field</td><td><code>default</code>, <code>value</code></td></tr><tr><td><code>font-picker</code></td><td>Installed system fonts</td><td><code>default</code>, <code>value</code></td></tr></tbody></table>
+<h2>Value resolution</h2>
+<p>The effective value is <code>value</code> when it is present and non-empty; otherwise it is <code>default</code>. Effective values are written under the <code>theme</code> object in <code>config.json</code>.</p>
+<div class="warn">Keep a backup when hand-editing settings. The dialog writes the user’s selected values back to <code>theme-settings.json</code>.</div>

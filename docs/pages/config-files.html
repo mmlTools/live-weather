@@ -1,28 +1,18 @@
-<!-- meta: {"title": "Config Files", "subtitle": "What the plugin writes and why: config.json and persistence.", "pills": ["config.json", "Persistence", "Atomic write"]} -->
-
-<h1>Config Files</h1>
-<p class="lead">
-  The plugin writes theme-facing configuration and also stores its own persisted settings.
-</p>
-
+<!-- meta: {"title":"Configuration files","subtitle":"Profile persistence and the theme-facing config contract.","pills":["config.json","Schema 2","Atomic write"]} -->
 <h2>Theme config.json</h2>
-<p>
-  Themes typically read a <code>config.json</code> file located in the theme folder. The plugin updates it (atomically) so the theme can:
-</p>
-<ul>
-  <li>Read selected location/units/interval</li>
-  <li>Read theme-settings values (colors, radius, etc.)</li>
-  <li>Know when it was last updated (if the theme tracks timestamps)</li>
-</ul>
-
-<h2>Atomic writes</h2>
-<p>
-  Configuration is written using a “write temp then rename” approach to avoid partially-written JSON files if OBS closes unexpectedly.
-</p>
-
-<h2>Plugin persisted settings</h2>
-<ul>
-  <li>The plugin stores your last selected Browser Source name, Resources Path, Theme, and options.</li>
-  <li>On OBS start, it loads settings, then applies after OBS finishes constructing sources.</li>
-</ul>
-
+<pre><code>{
+  "schema_version": 2,
+  "provider": "open-meteo",
+  "location_mode": "coords",
+  "city": "Bucharest, Romania",
+  "lat": "44.426800",
+  "lon": "26.102500",
+  "units": "metric",
+  "lang": "en",
+  "interval": 300,
+  "updated_at": "2026-08-30T16:40:00Z",
+  "theme": { "clock": true }
+}</code></pre>
+<p>The plugin writes this file beside the selected theme’s <code>index.html</code>. It uses a temporary file and rename to reduce the chance of partial JSON.</p>
+<h2>Profile settings</h2><p>The selected source, resources path, theme ID, location, units, language, and interval are stored in the current OBS profile under the <code>obs_weather</code> section.</p>
+<h2>Migration from OpenWeather builds</h2><p>Legacy <code>api_key</code> values are removed the next time settings are saved. Schema 2 themes should use the keyless Open-Meteo endpoint and ignore old configuration copies.</p>

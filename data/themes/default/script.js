@@ -216,13 +216,43 @@ function applyThemeVars(themeEff) {
   }
 }
 
-// ---------- Weather / units ----------
-// (everything below stays exactly the same as your current file)
+// ---------- Open-Meteo weather / units ----------
 
 function unitsMeta(units) {
   if (units === 'imperial') return { tempUnit: '°F', windUnit: 'mph' };
   if (units === 'metric') return { tempUnit: '°C', windUnit: 'm/s' };
   return { tempUnit: 'K', windUnit: 'm/s' };
+}
+
+const CONDITIONS = {
+  en: ['Clear sky', 'Partly cloudy', 'Overcast', 'Fog', 'Drizzle', 'Rain', 'Snow', 'Rain showers', 'Snow showers', 'Thunderstorm'],
+  ro: ['Cer senin', 'Parțial noros', 'Înnorat', 'Ceață', 'Burniță', 'Ploaie', 'Ninsoare', 'Averse de ploaie', 'Averse de ninsoare', 'Furtună'],
+  de: ['Klarer Himmel', 'Teilweise bewölkt', 'Bedeckt', 'Nebel', 'Nieselregen', 'Regen', 'Schnee', 'Regenschauer', 'Schneeschauer', 'Gewitter'],
+  fr: ['Ciel dégagé', 'Partiellement nuageux', 'Couvert', 'Brouillard', 'Bruine', 'Pluie', 'Neige', 'Averses de pluie', 'Averses de neige', 'Orage'],
+  es: ['Cielo despejado', 'Parcialmente nublado', 'Cubierto', 'Niebla', 'Llovizna', 'Lluvia', 'Nieve', 'Chubascos', 'Chubascos de nieve', 'Tormenta'],
+  it: ['Cielo sereno', 'Parzialmente nuvoloso', 'Coperto', 'Nebbia', 'Pioviggine', 'Pioggia', 'Neve', 'Rovesci', 'Rovesci di neve', 'Temporale'],
+  pt: ['Céu limpo', 'Parcialmente nublado', 'Encoberto', 'Nevoeiro', 'Chuvisco', 'Chuva', 'Neve', 'Aguaceiros', 'Aguaceiros de neve', 'Trovoada'],
+  nl: ['Heldere hemel', 'Gedeeltelijk bewolkt', 'Bewolkt', 'Mist', 'Motregen', 'Regen', 'Sneeuw', 'Regenbuien', 'Sneeuwbuien', 'Onweer'],
+  pl: ['Bezchmurnie', 'Częściowe zachmurzenie', 'Pochmurno', 'Mgła', 'Mżawka', 'Deszcz', 'Śnieg', 'Przelotny deszcz', 'Przelotny śnieg', 'Burza'],
+  ru: ['Ясно', 'Переменная облачность', 'Пасмурно', 'Туман', 'Морось', 'Дождь', 'Снег', 'Ливень', 'Снежные заряды', 'Гроза']
+};
+
+function weatherKind(code) {
+  if (code === 0) return 0;
+  if (code === 1 || code === 2) return 1;
+  if (code === 3) return 2;
+  if (code === 45 || code === 48) return 3;
+  if (code >= 51 && code <= 57) return 4;
+  if (code >= 61 && code <= 67) return 5;
+  if (code >= 71 && code <= 77) return 6;
+  if (code >= 80 && code <= 82) return 7;
+  if (code === 85 || code === 86) return 8;
+  return 9;
+}
+
+function conditionLabel(code, lang) {
+  const labels = CONDITIONS[lang] || CONDITIONS.en;
+  return labels[weatherKind(Number(code))] || labels[2];
 }
 
 function fmtUpdated(date) {
@@ -233,14 +263,16 @@ function fmtUpdated(date) {
 }
 
 async function fetchWeather(cfg) {
-  if (!cfg?.api_key || !cfg?.lat || !cfg?.lon) return null;
+  if (!cfg?.lat || !cfg?.lon) return null;
 
-  const u = new URL('https://api.openweathermap.org/data/2.5/weather');
-  u.searchParams.set('lat', cfg.lat);
-  u.searchParams.set('lon', cfg.lon);
-  u.searchParams.set('appid', cfg.api_key);
-  if (cfg.units) u.searchParams.set('units', cfg.units);
-  if (cfg.lang) u.searchParams.set('lang', cfg.lang);
+  const u = new URL('https://api.open-meteo.com/v1/forecast');
+  u.searchParams.set('longitude', cfg.lon);
+  u.searchParams.set('latitude', cfg.lat);
+  u.searchParams.set('current', 'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m');
+  u.searchParams.set('forecast_days', '1');
+  u.searchParams.set('timezone', 'auto');
+  u.searchParams.set('temperature_unit', cfg.units === 'imperial' ? 'fahrenheit' : 'celsius');
+  u.searchParams.set('wind_speed_unit', cfg.units === 'imperial' ? 'mph' : 'ms');
 
   try {
     const res = await fetch(u.toString(), { cache: 'no-store' });
@@ -251,16 +283,20 @@ async function fetchWeather(cfg) {
   }
 }
 
-function setIcon(iconCode) {
-  const img = document.querySelector('.ow-icon');
-  if (!img) return;
-  if (!iconCode) {
-    img.removeAttribute('src');
-    img.style.opacity = '0';
-    return;
-  }
-  img.style.opacity = '1';
-  img.src = `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+function iconMarkup(kind, isDay) {
+  const common = 'viewBox="0 0 48 48" aria-hidden="true"';
+  const cloud = '<path d="M14 34h22a7 7 0 0 0 0-14 11 11 0 0 0-20.7-3.8A9 9 0 0 0 14 34Z"/>';
+  if (kind === 0 && !isDay) return `<svg ${common}><path d="M33.5 33.7A14 14 0 0 1 18.3 12.5 14.5 14.5 0 1 0 33.5 33.7Z"/></svg>`;
+  if (kind === 0) return `<svg ${common}><circle cx="24" cy="24" r="8"/><path d="M24 5v5M24 38v5M5 24h5M38 24h5M10.6 10.6l3.6 3.6M33.8 33.8l3.6 3.6M37.4 10.6l-3.6 3.6M14.2 33.8l-3.6 3.6"/></svg>`;
+  if (kind <= 3) return `<svg ${common}>${cloud}</svg>`;
+  if (kind === 6 || kind === 8) return `<svg ${common}>${cloud}<path d="m16 39 2 2 2-2-2-2-2 2Zm10 0 2 2 2-2-2-2-2 2Z"/></svg>`;
+  if (kind === 9) return `<svg ${common}>${cloud}<path d="m25 35-4 7 8-9h-5l4-6"/></svg>`;
+  return `<svg ${common}>${cloud}<path d="m18 38-2 4M26 38l-2 4M34 38l-2 4"/></svg>`;
+}
+
+function setIcon(code, isDay) {
+  const icon = document.querySelector('[data-weather-icon]');
+  if (icon) icon.innerHTML = iconMarkup(weatherKind(Number(code)), Boolean(isDay));
 }
 
 async function updateWeatherUI(cfg) {
@@ -274,15 +310,22 @@ async function updateWeatherUI(cfg) {
     return;
   }
 
-  setParam('city', data?.name ?? '--');
-  setParam('condition', data?.weather?.[0]?.description ?? '--');
-  setParam('temp', Math.round(data?.main?.temp ?? 0));
-  setParam('feels_like', Math.round(data?.main?.feels_like ?? 0));
-  setParam('humidity', Math.round(data?.main?.humidity ?? 0));
-  setParam('wind', data?.wind?.speed ?? '--');
+  const current = data.current;
+  if (!current) {
+    setParam('city', 'Weather data unavailable');
+    return;
+  }
+
+  const toDisplayTemp = (value) => cfg.units === 'standard' ? Number(value) + 273.15 : Number(value);
+  setParam('city', cfg.city || data.timezone || 'Current location');
+  setParam('condition', conditionLabel(current.weather_code, cfg.lang));
+  setParam('temp', Math.round(toDisplayTemp(current.temperature_2m)));
+  setParam('feels_like', Math.round(toDisplayTemp(current.apparent_temperature)));
+  setParam('humidity', Math.round(current.relative_humidity_2m));
+  setParam('wind', Number(current.wind_speed_10m).toFixed(1));
   setParam('updated', fmtUpdated(new Date()));
 
-  setIcon(data?.weather?.[0]?.icon);
+  setIcon(current.weather_code, current.is_day);
 }
 
 function startClock(themeEff) {

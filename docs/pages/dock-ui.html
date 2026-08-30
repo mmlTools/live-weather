@@ -1,47 +1,16 @@
-<!-- meta: {"title": "Dock UI", "subtitle": "What each dock control does and when it writes/apply changes.", "pills": ["Dock", "Persistence", "Apply"]} -->
-
-<h1>Dock UI</h1>
-<p class="lead">Everything you do in the dock updates persisted settings and can be applied to a chosen Browser Source.</p>
-
-<h2>Core controls</h2>
-<table>
-  <thead><tr><th>Control</th><th>Purpose</th><th>Notes</th></tr></thead>
-  <tbody>
-    <tr>
-      <td>Target Source</td>
-      <td>Select which <strong>Browser Source</strong> the plugin controls.</td>
-      <td>Non-browser sources are shown but disabled to prevent mistakes.</td>
-    </tr>
-    <tr>
-      <td>Resources Path</td>
-      <td>Folder that contains your theme directories.</td>
-      <td>If empty, plugin defaults to its bundled <code>themes/</code> folder.</td>
-    </tr>
-    <tr>
-      <td>Theme</td>
-      <td>Choose which theme folder to load into the Browser Source.</td>
-      <td>Theme selection maps to <code>&lt;ResourcesPath&gt;/&lt;ThemeId&gt;/index.html</code>.</td>
-    </tr>
-    <tr>
-      <td>Re-scan Themes</td>
-      <td>Rebuilds the theme list by scanning the Resources Path.</td>
-      <td>Use after you add/remove theme folders.</td>
-    </tr>
-    <tr>
-      <td>Apply</td>
-      <td>Writes config + updates Browser Source to Local file.</td>
-      <td>Use after changing theme, resources path, or key settings.</td>
-    </tr>
-  </tbody>
-</table>
-
-<h2>Persistence</h2>
-<ul>
-  <li>Settings are saved to disk and restored when OBS restarts.</li>
-  <li>On startup, the plugin delays “first apply” until OBS finishes loading sources to avoid empty selections.</li>
-</ul>
-
-<div class="note">
-  The plugin also listens for OBS source create/destroy/rename events and keeps the target-source dropdown in sync.
-</div>
-
+<!-- meta: {"title":"Dock reference","subtitle":"What every control does and when changes take effect.","pills":["OBS dock","Controls","Save & Apply"]} -->
+<table><thead><tr><th>Control</th><th>Purpose</th><th>When applied</th></tr></thead><tbody>
+<tr><td>Browser Source</td><td>The existing OBS Browser Source controlled by the plugin.</td><td>Selection is saved immediately.</td></tr>
+<tr><td>Save &amp; Apply</td><td>Saves all choices, writes <code>config.json</code>, targets the source, and refreshes it.</td><td>Immediately.</td></tr>
+<tr><td>Resources Path</td><td>Parent folder containing one or more theme folders.</td><td>After choosing a path and applying.</td></tr>
+<tr><td>Theme</td><td>A valid theme discovered in the resources folder.</td><td>Selection applies immediately.</td></tr>
+<tr><td>Gear</td><td>Opens the selected theme’s dynamic settings.</td><td>After saving the dialog.</td></tr>
+<tr><td>Refresh</td><td>Scans the resources folder again.</td><td>Immediately.</td></tr>
+<tr><td>Provider</td><td>Shows the bundled theme provider and links to its terms.</td><td>Informational.</td></tr>
+<tr><td>City / Search</td><td>Resolves a place name to coordinates with OpenStreetMap Nominatim.</td><td>Coordinates save after a result.</td></tr>
+<tr><td>Auto-detect</td><td>Uses Windows Location when available, then falls back to IP geolocation.</td><td>Runs asynchronously.</td></tr>
+<tr><td>Units</td><td>Metric, Imperial, or Standard (Kelvin).</td><td>After Save &amp; Apply.</td></tr>
+<tr><td>Condition language</td><td>Language for bundled-theme condition labels.</td><td>After Save &amp; Apply.</td></tr>
+<tr><td>Update interval</td><td>Theme weather refresh cadence, from 60 to 3600 seconds.</td><td>After Save &amp; Apply.</td></tr>
+</tbody></table>
+<h2>Source list behavior</h2><p>Browser Sources are enabled in the list. Other OBS source types are shown for context but disabled. The list updates when sources are created, deleted, or renamed.</p>

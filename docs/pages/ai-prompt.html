@@ -5,11 +5,14 @@
 
 <h2>Theme layout prompt</h2>
 <pre><code>Create a local-file OBS Browser Source weather theme.
-Output files: index.html, style.css, script.js.
+Output files: index.html, manifest.ini, style.css, script.js, theme-settings.json.
 Constraints:
 - Must render cleanly at 480x180 and 720x260
 - Dark mode by default with a single accent color
-- Must read config.json for location/units and theme-settings.json for colors/radius
+- Must read schema-version-2 config.json for coordinates, units, language, interval, and effective theme values
+- Fetch keyless current conditions from https://api.open-meteo.com/v1/forecast
+- Request temperature_2m, relative_humidity_2m, apparent_temperature, is_day, weather_code, and wind_speed_10m
+- Map WMO weather codes to labels and use local or inline icons
 - Keep CPU usage low (no heavy particle effects)</code></pre>
 
 <h2>Theme settings prompt</h2>

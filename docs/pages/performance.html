@@ -1,23 +1,4 @@
-<!-- meta: {"title": "Performance", "subtitle": "Avoid reload storms and keep OBS responsive.", "pills": ["Performance", "Browser Source", "Reload"]} -->
-
-<h1>Performance</h1>
-<p class="lead">The plugin is light, but Browser Source reloads can be expensive if you overdo them.</p>
-
-<h2>Best practices</h2>
-<ul>
-  <li>Use <strong>one</strong> weather Browser Source and reuse it across scenes (duplicate source references).</li>
-  <li>Only click <strong>Apply</strong> when needed (theme/path/settings change).</li>
-  <li>Avoid stacking multiple refresh triggers (dock apply + “refresh on scene active” + external scripts).</li>
-</ul>
-
-<h2>Stutters / freezes</h2>
-<ul>
-  <li>If OBS freezes for several seconds, it’s usually multiple Browser Sources reloading at once.</li>
-  <li>Disable “Refresh browser when scene becomes active” unless you specifically need it.</li>
-</ul>
-
-<div class="note">
-  Theme complexity matters: heavy animations, large videos, or frequent fetch loops inside <code>script.js</code> can cost CPU/GPU.
-  Keep theme logic efficient.
-</div>
-
+<!-- meta: {"title":"Performance","subtitle":"Keep weather overlays responsive without wasting browser or provider resources.","pills":["Refresh interval","Browser Source","Efficiency"]} -->
+<ul><li>Use a 300-second interval for normal overlays. Weather model data does not benefit from second-by-second requests.</li><li>Reuse one Browser Source across scenes instead of creating a separate copy for each scene.</li><li>Disable “Refresh browser when scene becomes active” unless your theme depends on it.</li><li>Avoid video backgrounds, large blur regions, particle systems, and per-frame JavaScript in themes.</li><li>Keep theme assets local. Only live data needs a network request.</li></ul>
+<div class="note">The plugin refreshes the Browser Source when applying a theme or saved theme settings. Routine weather updates happen inside the theme without a page reload.</div>
+<h2>Provider limits</h2><p>The Open-Meteo free API is rate-limited. One request every five minutes is 288 requests per day for an always-running source, comfortably below the stated individual limits.</p>

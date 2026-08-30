@@ -16,7 +16,7 @@
 #include <algorithm> // std::clamp
 
 // ---------------- Auto-location timer ----------------
-// NOTE: We do NOT poll OpenWeather in the plugin anymore.
+// NOTE: We do not poll the weather provider in the plugin.
 // The theme's script.js handles fetching weather data.
 // We only keep a QTimer for auto-detect location (optional).
 static QTimer *g_autoLocTimer = nullptr;
@@ -41,7 +41,7 @@ static void update_auto_location_timer()
     }
 
     // Reuse the existing update interval as the auto-location refresh cadence,
-    // but tick a little earlier than the theme's OpenWeather pull (interval - 5s)
+    // but tick a little earlier than the theme's weather pull (interval - 5s)
     // so config.json is written before script.js starts its fetch.
     // Minimum 5s to avoid a busy loop.
     const int sec = std::clamp(s.intervalSec - 5, 5, 3600);

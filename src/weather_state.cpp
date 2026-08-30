@@ -8,7 +8,7 @@ static WeatherContext make_default_ctx() {
     c.settings.browserSourceName  = "Weather Overlay";
     c.settings.units              = "metric";
     c.settings.lang               = "en";
-    c.settings.intervalSec        = 15;    // clamped later by timer code
+    c.settings.intervalSec        = 300;
     return c;
 }
 

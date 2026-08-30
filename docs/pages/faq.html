@@ -1,22 +1,8 @@
-<!-- meta: {"title": "FAQ", "subtitle": "Common questions from OBS users running the plugin.", "pills": ["FAQ", "OBS"]} -->
-
-<h1>FAQ</h1>
-
-<h2>Do I still need a Browser Source?</h2>
-<p>Yes. The plugin controls a Browser Source and sets it to load a local theme file.</p>
-
-<h2>Does the plugin download weather data itself?</h2>
-<p>
-  In this architecture, themes handle rendering and data fetching in JavaScript.
-  The plugin focuses on selecting themes and writing configuration.
-</p>
-
-<h2>Can I use multiple themes?</h2>
-<p>Yes. Put multiple theme folders under the Resources Path and switch themes from the dock.</p>
-
-<h2>Will my settings persist after restart?</h2>
-<p>Yes. The plugin loads saved settings on startup and applies them after OBS finishes loading.</p>
-
-<h2>Can I make my own theme?</h2>
-<p>Yes. Start with a folder containing an <code>index.html</code>, then add CSS/JS/assets. See <a href="#themes">Themes</a>.</p>
-
+<!-- meta: {"title":"FAQ","subtitle":"Short answers to common Live Weather questions.","pills":["FAQ","Open-Meteo","Themes"]} -->
+<h2>Do I need an API key?</h2><p>No. The bundled theme uses Open-Meteo’s keyless endpoint.</p>
+<h2>Can I use it on a monetized or commercial stream?</h2><p>The public Open-Meteo free API is described as non-commercial. Commercial users should review the current provider terms and use an appropriate commercial plan or adapt a custom theme to another licensed provider.</p>
+<h2>Why do I need a Browser Source?</h2><p>The native plugin manages settings and targeting; the Browser Source renders the HTML overlay.</p>
+<h2>Can I use multiple weather overlays?</h2><p>Yes, but the dock targets one saved Browser Source at a time. Each active source makes its own weather requests.</p>
+<h2>Can I create a theme without coding?</h2><p>Yes. Use the <a href="#theme-builder">theme creator</a> for a live preview and ready-to-install ZIP.</p>
+<h2>Why is my city only approximate?</h2><p>IP-based auto-location is approximate. Search for the city or enter exact coordinates for a fixed location.</p>
+<h2>Will older OpenWeather themes still work?</h2><p>Not without modification. The plugin no longer writes an API key. Update custom themes to the schema 2/Open-Meteo contract.</p>

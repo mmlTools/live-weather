@@ -6,7 +6,7 @@
 
 // No local HTTP server.
 // Browser Source uses OBS native local file loading.
-// OpenWeather fetch + presentation logic is owned by the theme's script.js.
+// Weather fetch + presentation logic is owned by the theme's script.js.
 
 
 // -----------------------------------------------------------------------------
@@ -127,7 +127,8 @@ static QString resolve_theme_config_abs(const WeatherSettings &s)
 void write_theme_config_json(const WeatherSettings &s)
 {
     QJsonObject cfg;
-    cfg["api_key"]    = s.apiKey;
+    cfg["schema_version"] = 2;
+    cfg["provider"]   = "open-meteo";
     cfg["location_mode"] = s.locationMode;
     cfg["city"]       = s.city;
     cfg["lat"]        = s.lat;
@@ -194,7 +195,7 @@ void apply_to_browser_source(const WeatherSettings &s)
         return;
     }
 
-    // Theme owns styling + OpenWeather fetch. We only write config.json.
+    // Theme owns styling + weather fetch. We only write config.json.
     write_theme_config_json(s);
 
     obs_data_t *settings = obs_source_get_settings(src);

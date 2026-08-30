@@ -1,34 +1,5 @@
-<!-- meta: {"title": "Download & Install", "subtitle": "Install the plugin and verify it’s loaded in OBS.", "pills": ["Install", "Windows", "macOS", "Linux"]} -->
-
-<h1>Download &amp; Install</h1>
-<p class="lead">Install the plugin, restart OBS, then open the dock.</p>
-
-<h2>1) Download</h2>
-<ol>
-  <li>Open: <a href="https://streamrsc.com/r/live-weather-forecast-plugin-for-obs-studio" target="_blank" rel="noopener">OBS Weather Plugin</a></li>
-  <li>Download the build matching your OS.</li>
-</ol>
-
-<h2>2) Install</h2>
-<ul>
-  <li><strong>Windows:</strong> unzip into your OBS install/plugin folder (or use the provided installer, if available).</li>
-  <li><strong>macOS:</strong> copy the <code>.plugin</code> bundle to the OBS plugins folder.</li>
-  <li><strong>Linux:</strong> install the <code>.so</code> and data folder into the correct OBS plugin paths.</li>
-</ul>
-
-<div class="note">
-  Exact paths depend on how your OBS is installed (system, portable, flatpak, etc.). If you need exact paths, check your OBS build notes or ask in Discord.
-</div>
-
-<h2>3) Verify in OBS</h2>
-<ol>
-  <li>Restart OBS.</li>
-  <li>Open <strong>Tools</strong> → <strong>Docks</strong> (or <strong>View</strong> → <strong>Docks</strong> depending on OBS version).</li>
-  <li>Enable the <strong>OBS Weather</strong> dock.</li>
-</ol>
-
-<div class="warn">
-  If you don’t see the dock entry, the plugin didn’t load (wrong build, wrong install location, or missing dependencies).
-  Go to <a href="#troubleshooting">Troubleshooting</a>.
-</div>
-
+<!-- meta: {"title":"Download and install","subtitle":"Install the correct build, restart OBS, and verify the dock.","pills":["Windows","macOS","Linux"]} -->
+<h2>Download</h2><p>Get the latest package from the <a href="https://streamrsc.com/r/live-weather-forecast-plugin-for-obs-studio" target="_blank" rel="noopener">Live Weather download page</a>. Match the package to your operating system and OBS architecture.</p>
+<h2>Install</h2><ul><li><strong>Windows:</strong> use the installer when supplied, or merge the package’s OBS folders into the OBS installation.</li><li><strong>macOS:</strong> install the supplied <code>.pkg</code> or place the plugin bundle and data in the documented OBS locations.</li><li><strong>Linux:</strong> install the plugin library and matching data directory. Package paths vary for native, Flatpak, and custom OBS builds.</li></ul>
+<h2>Verify</h2><ol class="step-list"><li>Restart OBS Studio.</li><li>Open <strong>View → Docks</strong> and enable <strong>Weather</strong>.</li><li>Add a Browser Source and continue with the <a href="#quickstart">quickstart</a>.</li></ol>
+<div class="warn">If Weather is not listed, do not continue setup. Check the current OBS log for a load error, wrong architecture, or missing runtime dependency.</div>

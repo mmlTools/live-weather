@@ -15,7 +15,6 @@
 #include <QComboBox>
 #include <QSpinBox>
 #include <QPushButton>
-#include <QToolButton>
 #include <QCheckBox>
 #include <QFileDialog>
 #include <QFrame>
@@ -60,7 +59,7 @@ static std::string curl_escape_str(CURL *h, const std::string &in)
 	return out;
 }
 
-// Optional auto-location timer (plugin-side). No OpenWeather polling in plugin.
+// Optional auto-location timer (plugin-side). No weather polling in plugin.
 extern "C" void weather_update_autoloc_timer();
 
 struct SourceEntry {
@@ -276,55 +275,10 @@ static void populateLanguages(QComboBox *box, const QString &current)
 		const char *label;
 		const char *code;
 	};
-	const Lang langs[] = {{"Albanian", "sq"},
-			      {"Afrikaans", "af"},
-			      {"Arabic", "ar"},
-			      {"Azerbaijani", "az"},
-			      {"Basque", "eu"},
-			      {"Belarusian", "be"},
-			      {"Bulgarian", "bg"},
-			      {"Catalan", "ca"},
-			      {"Chinese Simplified", "zh_cn"},
-			      {"Chinese Traditional", "zh_tw"},
-			      {"Croatian", "hr"},
-			      {"Czech", "cz"},
-			      {"Danish", "da"},
-			      {"Dutch", "nl"},
-			      {"English", "en"},
-			      {"Finnish", "fi"},
-			      {"French", "fr"},
-			      {"Galician", "gl"},
-			      {"German", "de"},
-			      {"Greek", "el"},
-			      {"Hebrew", "he"},
-			      {"Hindi", "hi"},
-			      {"Hungarian", "hu"},
-			      {"Icelandic", "is"},
-			      {"Indonesian", "id"},
-			      {"Italian", "it"},
-			      {"Japanese", "ja"},
-			      {"Korean", "kr"},
-			      {"Kurmanji (Kurdish)", "ku"},
-			      {"Latvian", "la"},
-			      {"Lithuanian", "lt"},
-			      {"Macedonian", "mk"},
-			      {"Norwegian", "no"},
-			      {"Persian (Farsi)", "fa"},
-			      {"Polish", "pl"},
-			      {"Portuguese", "pt"},
-			      {"Português Brasil", "pt_br"},
-			      {"Romanian", "ro"},
-			      {"Russian", "ru"},
-			      {"Serbian", "sr"},
-			      {"Slovak", "sk"},
-			      {"Slovenian", "sl"},
-			      {"Spanish", "es"},
-			      {"Swedish", "sv"},
-			      {"Thai", "th"},
-			      {"Turkish", "tr"},
-			      {"Ukrainian", "uk"},
-			      {"Vietnamese", "vi"},
-			      {"Zulu", "zu"}};
+	const Lang langs[] = {{"English", "en"},     {"Romanian", "ro"}, {"German", "de"},
+			      {"French", "fr"},      {"Spanish", "es"},  {"Italian", "it"},
+			      {"Portuguese", "pt"},  {"Dutch", "nl"},    {"Polish", "pl"},
+			      {"Russian", "ru"}};
 
 	box->clear();
 	int currentIdx = -1;
@@ -461,32 +415,15 @@ void create_weather_dock()
 	themeLay->addWidget(themesRefresh, 0);
 	form->addRow("Theme", themeRow);
 
-	auto *apiRow = new QWidget(formWrap);
-	auto *apiLay = new QHBoxLayout(apiRow);
-	apiLay->setContentsMargins(0, 0, 0, 0);
-
-	auto *apiEdit = new QLineEdit(apiRow);
-	apiEdit->setText(s.apiKey);
-	apiEdit->setEchoMode(QLineEdit::Password);
-
-	auto *apiToggle = new QPushButton(apiRow);
-	apiToggle->setText("Show");
-	apiToggle->setCheckable(true);
-
-	apiLay->addWidget(apiEdit, 1);
-	apiLay->addWidget(apiToggle, 0);
-	form->addRow("OpenWeather API Key", apiRow);
-
-	auto *apiHelp = new QLabel(formWrap);
-	apiHelp->setTextFormat(Qt::RichText);
-	apiHelp->setOpenExternalLinks(true);
-	apiHelp->setTextInteractionFlags(Qt::TextBrowserInteraction);
-	apiHelp->setWordWrap(true);
-	apiHelp->setStyleSheet("color:#7a8a9a; font-size:11px;");
-	apiHelp->setText("Need an API key? "
-			 "<a href=\"https://streamrsc.com/article/how-to-obtain-a-free-openweather-api-key\">"
-			 "Get a free OpenWeather API key</a>.");
-	form->addRow(QString(), apiHelp);
+	auto *providerInfo = new QLabel(formWrap);
+	providerInfo->setTextFormat(Qt::RichText);
+	providerInfo->setOpenExternalLinks(true);
+	providerInfo->setTextInteractionFlags(Qt::TextBrowserInteraction);
+	providerInfo->setWordWrap(true);
+	providerInfo->setStyleSheet("color:#7a8a9a; font-size:11px;");
+	providerInfo->setText("Weather data: <b>Open-Meteo</b> — no account or API key required. "
+			      "<a href=\"https://open-meteo.com/en/terms\">Usage terms</a>");
+	form->addRow("Provider", providerInfo);
 
 	auto *cityRow = new QWidget(formWrap);
 	auto *cityLay = new QHBoxLayout(cityRow);
@@ -542,11 +479,11 @@ void create_weather_dock()
 
 	auto *langCombo = new QComboBox(formWrap);
 	populateLanguages(langCombo, s.lang);
-	form->addRow("Language", langCombo);
+	form->addRow("Condition language", langCombo);
 
 	auto *interval = new QSpinBox(formWrap);
-	interval->setRange(5, 3600);
-	interval->setValue(std::clamp(s.intervalSec, 5, 3600));
+	interval->setRange(60, 3600);
+	interval->setValue(std::clamp(s.intervalSec, 60, 3600));
 	interval->setSuffix(" sec");
 	form->addRow("Update interval", interval);
 
@@ -643,7 +580,7 @@ void create_weather_dock()
 		refreshThemes();
 	});
 
-	QObject::connect(themesRefresh, &QToolButton::clicked, page, [refreshThemes] { refreshThemes(); });
+	QObject::connect(themesRefresh, &QPushButton::clicked, page, [refreshThemes] { refreshThemes(); });
 
 	QObject::connect(themeCombo, &QComboBox::currentIndexChanged, page, [&s, themeCombo, updateThemeSettingsBtn] {
 		const QString id = themeCombo->currentData().toString();
@@ -678,16 +615,6 @@ void create_weather_dock()
 		}
 	});
 
-	QObject::connect(apiToggle, &QToolButton::toggled, page, [apiEdit, apiToggle](bool on) {
-		apiEdit->setEchoMode(on ? QLineEdit::Normal : QLineEdit::Password);
-		apiToggle->setText(on ? "Hide" : "Show");
-	});
-
-	QObject::connect(apiEdit, &QLineEdit::textChanged, page, [&s](const QString &v) {
-		if (ctx().uiUpdating)
-			return;
-		s.apiKey = v;
-	});
 	QObject::connect(cityEdit, &QLineEdit::textChanged, page, [&s](const QString &v) {
 		if (ctx().uiUpdating)
 			return;

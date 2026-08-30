@@ -22,7 +22,6 @@ struct WeatherSettings {
 
     // Name of the Browser Source to control (user-selected).
     QString browserSourceName;
-    QString apiKey;
     // Location mode: "coords" or "city"
     QString locationMode = "coords";
     // City query used when locationMode == "city" (theme script.js will geocode)
@@ -31,7 +30,7 @@ struct WeatherSettings {
     QString lon;
     QString units;
     QString lang;
-    int     intervalSec = 15;
+    int     intervalSec = 300;
 };
 
 

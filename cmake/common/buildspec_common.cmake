@@ -223,5 +223,10 @@ function(_check_dependencies)
 
   set(CMAKE_PREFIX_PATH ${CMAKE_PREFIX_PATH} CACHE PATH "CMake prefix search path" FORCE)
 
-  _setup_obs_studio()
+  if(EXISTS "${dependencies_dir}/cmake/libobsConfig.cmake"
+     AND EXISTS "${dependencies_dir}/cmake/obs-frontend-apiConfig.cmake")
+    message(STATUS "Using installed OBS development files from ${dependencies_dir}")
+  else()
+    _setup_obs_studio()
+  endif()
 endfunction()
