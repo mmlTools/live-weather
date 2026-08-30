@@ -207,7 +207,6 @@ private:
 		populateTargetSources(combo_, prev);
 		if (combo_->currentData().toString().isEmpty())
 			settings_->browserSourceName.clear();
-
 	}
 
 private:
@@ -700,9 +699,12 @@ void create_weather_dock()
 						return;
 					}
 
-					const QJsonObject obj = doc.object().value("results").toArray().at(0).toObject();
-					const QString latStr = QString::number(obj.value("latitude").toDouble(), 'f', 6);
-					const QString lonStr = QString::number(obj.value("longitude").toDouble(), 'f', 6);
+					const QJsonObject obj =
+						doc.object().value("results").toArray().at(0).toObject();
+					const QString latStr =
+						QString::number(obj.value("latitude").toDouble(), 'f', 6);
+					const QString lonStr =
+						QString::number(obj.value("longitude").toDouble(), 'f', 6);
 					QString disp = obj.value("name").toString();
 					const QString admin = obj.value("admin1").toString();
 					const QString country = obj.value("country").toString();
@@ -789,7 +791,8 @@ void create_weather_dock()
 									cityEdit->setText(label);
 								}
 								if (cityStatus)
-									cityStatus->setText(QString("Auto-detect: %1").arg(label));
+									cityStatus->setText(
+										QString("Auto-detect: %1").arg(label));
 
 								s.locationMode = "coords";
 								s.city = label;
@@ -806,7 +809,6 @@ void create_weather_dock()
 				if (cityStatus)
 					cityStatus->clear();
 			}
-
 		});
 
 	QObject::connect(detectNow, &QPushButton::clicked, page, [page, detectNow, latEdit, lonEdit, &s] {
@@ -858,13 +860,15 @@ void create_weather_dock()
 			return;
 		}
 		if (s.themeId.isEmpty() || s.lat.trimmed().isEmpty() || s.lon.trimmed().isEmpty()) {
-			QMessageBox::warning(page, "Incomplete weather setup",
-					     "Choose a valid theme and search for a city (or detect the current location) first.");
+			QMessageBox::warning(
+				page, "Incomplete weather setup",
+				"Choose a valid theme and search for a city (or detect the current location) first.");
 			return;
 		}
 		if (!save_and_apply(s)) {
-			QMessageBox::critical(page, "Could not apply Live Weather",
-					      "The source or theme could not be updated. Check the OBS log for details.");
+			QMessageBox::critical(
+				page, "Could not apply Live Weather",
+				"The source or theme could not be updated. Check the OBS log for details.");
 			return;
 		}
 		ws_set_auto_location_enabled(autoLocate->isChecked());

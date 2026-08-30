@@ -27,8 +27,8 @@ quint16 le16(const QByteArray &b, qsizetype p)
 }
 quint32 le32(const QByteArray &b, qsizetype p)
 {
-	return quint32(quint8(b[p])) | (quint32(quint8(b[p + 1])) << 8) |
-	       (quint32(quint8(b[p + 2])) << 16) | (quint32(quint8(b[p + 3])) << 24);
+	return quint32(quint8(b[p])) | (quint32(quint8(b[p + 1])) << 8) | (quint32(quint8(b[p + 2])) << 16) |
+	       (quint32(quint8(b[p + 3])) << 24);
 }
 bool inRange(qsizetype offset, quint64 length, qsizetype size)
 {
@@ -161,7 +161,8 @@ bool extractZip(const QByteArray &zip, const QString &destination, QString *erro
 			return fail("Symbolic links are not allowed in theme archives.");
 
 		const QByteArray nameBytes = zip.mid(cursor + 46, nameLen);
-		const QString rawName = (flags & 0x800) ? QString::fromUtf8(nameBytes) : QString::fromLocal8Bit(nameBytes);
+		const QString rawName = (flags & 0x800) ? QString::fromUtf8(nameBytes)
+							: QString::fromLocal8Bit(nameBytes);
 		QString relative;
 		bool directory = false;
 		if (!safePath(rawName, relative, directory))
@@ -177,8 +178,8 @@ bool extractZip(const QByteArray &zip, const QString &destination, QString *erro
 		}
 		if (!inRange(localOffset, 30, zip.size()) || le32(zip, localOffset) != 0x04034b50u)
 			return fail("ZIP local entry header is malformed.");
-		const quint64 dataOffset = quint64(localOffset) + 30ull + le16(zip, localOffset + 26) +
-					 le16(zip, localOffset + 28);
+		const quint64 dataOffset =
+			quint64(localOffset) + 30ull + le16(zip, localOffset + 26) + le16(zip, localOffset + 28);
 		if (dataOffset > quint64(std::numeric_limits<qsizetype>::max()) ||
 		    !inRange(qsizetype(dataOffset), compressedSize, zip.size()))
 			return fail("ZIP entry data is truncated.");
@@ -192,7 +193,8 @@ bool extractZip(const QByteArray &zip, const QString &destination, QString *erro
 		} else if (!inflateRaw(input, compressedSize, content, uncompressedSize)) {
 			return fail(QString("Could not inflate archive entry: %1").arg(relative));
 		}
-		const uLong actualCrc = crc32(crc32(0L, Z_NULL, 0), reinterpret_cast<const Bytef *>(content.constData()),
+		const uLong actualCrc = crc32(crc32(0L, Z_NULL, 0),
+					      reinterpret_cast<const Bytef *>(content.constData()),
 					      uInt(content.size()));
 		if (quint32(actualCrc) != expectedCrc)
 			return fail(QString("CRC check failed for archive entry: %1").arg(relative));
@@ -216,10 +218,10 @@ QString materialize(const QString &archivePath, QString *error)
 	}
 	const QByteArray bytes = archive.readAll();
 	const QByteArray fingerprint = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex();
-	const QByteArray key = QCryptographicHash::hash(QFileInfo(archivePath).absoluteFilePath().toUtf8(),
-							QCryptographicHash::Sha256)
-				       .left(10)
-				       .toHex();
+	const QByteArray key =
+		QCryptographicHash::hash(QFileInfo(archivePath).absoluteFilePath().toUtf8(), QCryptographicHash::Sha256)
+			.left(10)
+			.toHex();
 	const QString cache = cacheRoot();
 	QDir().mkpath(cache);
 	const QString finalDir = QDir(cache).absoluteFilePath(QString::fromLatin1(key));
@@ -247,7 +249,8 @@ QString materialize(const QString &archivePath, QString *error)
 	}
 	const QString relativeTheme = QDir(staging).relativeFilePath(stagedTheme);
 	QFile stagedMarker(QDir(staging).absoluteFilePath(".archive-sha256"));
-	if (!stagedMarker.open(QIODevice::WriteOnly | QIODevice::Truncate) || stagedMarker.write(fingerprint) != fingerprint.size()) {
+	if (!stagedMarker.open(QIODevice::WriteOnly | QIODevice::Truncate) ||
+	    stagedMarker.write(fingerprint) != fingerprint.size()) {
 		QDir(staging).removeRecursively();
 		if (error)
 			*error = "Cannot write theme cache metadata.";
