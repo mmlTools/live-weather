@@ -13,6 +13,6 @@
   "updated_at": "2026-08-30T16:40:00Z",
   "theme": { "clock": true }
 }</code></pre>
-<p>The plugin writes this file beside the selected theme’s <code>index.html</code>. It uses a temporary file and rename to reduce the chance of partial JSON.</p>
-<h2>Profile settings</h2><p>The selected source, resources path, theme ID, location, units, language, and interval are stored in the current OBS profile under the <code>obs_weather</code> section.</p>
+<p>The plugin writes this file beside <code>index.html</code> in the per-user extracted runtime cache—not into the ZIP. It uses a temporary file and rename to reduce the chance of partial JSON.</p>
+<h2>Profile settings</h2><p>Only <strong>Save &amp; Apply</strong> stores the selected source, resources path, ZIP theme ID, internal location, units, language, interval, and theme-setting overrides in the current OBS profile under the <code>obs_weather</code> section.</p>
 <h2>Migration from OpenWeather builds</h2><p>Legacy <code>api_key</code> values are removed the next time settings are saved. Schema 2 themes should use the keyless Open-Meteo endpoint and ignore old configuration copies.</p>

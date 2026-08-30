@@ -2,6 +2,7 @@
 #pragma once
 #include <QString>
 #include <QPointer>
+#include <QJsonObject>
 
 class QLabel;
 class QWidget;
@@ -13,11 +14,10 @@ class QObject;
 
 // Centralized runtime state shared across modules
 struct WeatherSettings {
-	// Folder name of the selected theme (subfolder under resourcesPath)
+	// ZIP filename (without .zip) of the selected theme.
 	QString themeId;
 
-	// Absolute directory path that contains theme subfolders.
-	// The plugin scans this folder for <theme>/index.html.
+	// Absolute directory path that contains one .zip archive per theme.
 	QString resourcesPath;
 
 	// Name of the Browser Source to control (user-selected).
@@ -31,6 +31,9 @@ struct WeatherSettings {
 	QString units;
 	QString lang;
 	int intervalSec = 300;
+
+	// Per-theme staged/persisted values. Theme archives remain immutable.
+	QJsonObject themeSettingsByTheme;
 };
 
 struct WeatherContext {

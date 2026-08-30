@@ -38,8 +38,8 @@
     },
     "name": "live-weather",
     "displayName": "Live Weather",
-    "version": "3.1.0",
+    "version": "3.2.0",
     "author": "Maxim Marco",
-    "website": "https://streamrsc.com",
+    "website": "https://streamrsc.com/live-weather-forecast-plugin-for-obs-studio",
     "email": "contact@streamrsc.com"
 }

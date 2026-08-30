@@ -95,6 +95,7 @@ static QVector<SourceEntry> listAllSources()
 static void populateTargetSources(QComboBox *box, const QString &currentName)
 {
 	box->clear();
+	box->addItem("Select a Browser Source…", QString());
 
 	const auto all = listAllSources();
 	QVector<SourceEntry> browsers;
@@ -142,16 +143,8 @@ static void populateTargetSources(QComboBox *box, const QString &currentName)
 		return;
 	}
 
-	// Select first enabled item (skip group label)
-	for (int i = 0; i < box->count(); ++i) {
-		if (auto *m = qobject_cast<QStandardItemModel *>(box->model())) {
-			auto *it = m->item(i);
-			if (it && it->isEnabled()) {
-				box->setCurrentIndex(i);
-				return;
-			}
-		}
-	}
+	// Never choose a source on the user's behalf.
+	box->setCurrentIndex(0);
 }
 
 // Watches OBS global source lifecycle events and keeps the source selector in sync
@@ -212,13 +205,9 @@ private:
 
 		const QString prev = settings_->browserSourceName;
 		populateTargetSources(combo_, prev);
+		if (combo_->currentData().toString().isEmpty())
+			settings_->browserSourceName.clear();
 
-		// Keep settings in sync with what is actually selected.
-		const QString selected = combo_->currentData().toString();
-		if (!selected.isEmpty() && selected != settings_->browserSourceName) {
-			settings_->browserSourceName = selected;
-			ws_save(*settings_);
-		}
 	}
 
 private:
@@ -233,6 +222,8 @@ static void populateTargetSourcesWithRetries(QComboBox *box, WeatherSettings &s)
 {
 	// Try immediately first.
 	populateTargetSources(box, s.browserSourceName);
+	if (box->currentData().toString().isEmpty())
+		s.browserSourceName.clear();
 
 	// If we already have at least one enabled Browser Source entry, stop.
 	auto hasEnabledChoice = [box]() -> bool {
@@ -244,7 +235,7 @@ static void populateTargetSourcesWithRetries(QComboBox *box, WeatherSettings &s)
 
 		for (int i = 0; i < box->count(); ++i) {
 			auto *it = m->item(i);
-			if (it && it->isEnabled())
+			if (it && it->isEnabled() && !box->itemData(i).toString().isEmpty())
 				return true;
 		}
 		return false;
@@ -260,6 +251,8 @@ static void populateTargetSourcesWithRetries(QComboBox *box, WeatherSettings &s)
 	QObject::connect(t, &QTimer::timeout, box, [box, &s, t, tries, hasEnabledChoice]() mutable {
 		(*tries)++;
 		populateTargetSources(box, s.browserSourceName);
+		if (box->currentData().toString().isEmpty())
+			s.browserSourceName.clear();
 		if (hasEnabledChoice() || *tries >= 15) {
 			t->stop();
 			t->deleteLater();
@@ -333,11 +326,6 @@ static QString resolvedThemesRootAbs(const WeatherSettings &s)
 	return default_themes_root_abs();
 }
 
-static void persist_only(WeatherSettings &s)
-{
-	ws_save(s);
-}
-
 void create_weather_dock()
 {
 	auto &state = ctx();
@@ -380,7 +368,7 @@ void create_weather_dock()
 	auto *resPath = new QLineEdit(resRow);
 	resPath->setText(s.resourcesPath);
 	resPath->setReadOnly(true);
-	resPath->setPlaceholderText("Select a folder containing theme subfolders…");
+	resPath->setPlaceholderText("Select a folder containing one ZIP per theme…");
 
 	auto *resBrowse = new QPushButton("Browse…", resRow);
 
@@ -438,16 +426,17 @@ void create_weather_dock()
 	auto *cityStatus = new QLabel(formWrap);
 	cityStatus->setWordWrap(true);
 	cityStatus->setStyleSheet("color:#7a8a9a; font-size:11px;");
-	cityStatus->setText("Tip: search uses OpenStreetMap Nominatim to resolve city → latitude/longitude.");
+	cityStatus->setText("Search uses Open-Meteo geocoding. Coordinates are resolved automatically.");
 	form->addRow(QString(), cityStatus);
 
-	auto *latEdit = new QLineEdit(formWrap);
+	// Coordinates are an internal Open-Meteo request detail, not a dock setting.
+	auto *latEdit = new QLineEdit(page);
 	latEdit->setText(s.lat);
-	form->addRow("Latitude", latEdit);
+	latEdit->setVisible(false);
 
-	auto *lonEdit = new QLineEdit(formWrap);
+	auto *lonEdit = new QLineEdit(page);
 	lonEdit->setText(s.lon);
-	form->addRow("Longitude", lonEdit);
+	lonEdit->setVisible(false);
 
 	auto *autoRow = new QWidget(formWrap);
 	auto *autoLay = new QHBoxLayout(autoRow);
@@ -539,7 +528,7 @@ void create_weather_dock()
 			return;
 		}
 		const QString rootAbs = resolvedThemesRootAbs(*sp);
-		const QString themeDir = QDir(rootAbs).absoluteFilePath(id);
+		const QString themeDir = resolve_theme_runtime_dir(rootAbs, id);
 		themeSettingsPtr->setVisible(theme_has_settings(themeDir));
 	};
 
@@ -550,6 +539,7 @@ void create_weather_dock()
 		const QSignalBlocker blocker(themeComboPtr);
 		const QString rootAbs = resolvedThemesRootAbs(*sp);
 		populateThemes(themeComboPtr, rootAbs, sp->themeId);
+		sp->themeId = themeComboPtr->currentData().toString();
 		updateThemeSettingsBtn();
 	};
 
@@ -558,10 +548,7 @@ void create_weather_dock()
 
 	QObject::connect(targetCombo, &QComboBox::currentIndexChanged, page, [targetCombo, &s](int) {
 		const QString name = targetCombo->currentData().toString();
-		if (name.isEmpty())
-			return;
 		s.browserSourceName = name;
-		ws_save(s);
 	});
 
 	QObject::connect(resBrowse, &QPushButton::clicked, page, [&s, resPath, refreshThemes] {
@@ -571,7 +558,6 @@ void create_weather_dock()
 			return;
 		s.resourcesPath = dir;
 		resPath->setText(dir);
-		ws_save(s);
 		refreshThemes();
 	});
 
@@ -583,8 +569,6 @@ void create_weather_dock()
 			return;
 		s.themeId = id;
 		updateThemeSettingsBtn();
-		save_and_apply(s);
-		weather_update_autoloc_timer();
 	});
 
 	QObject::connect(themeSettings, &QPushButton::clicked, page, [&s, themeCombo, updateThemeSettingsBtn] {
@@ -593,20 +577,21 @@ void create_weather_dock()
 			return;
 
 		const QString rootAbs = resolvedThemesRootAbs(s);
-		const QString themeDir = QDir(rootAbs).absoluteFilePath(id);
+		const QString themeDir = resolve_theme_runtime_dir(rootAbs, id);
 		if (!theme_has_settings(themeDir)) {
 			updateThemeSettingsBtn();
 			return;
 		}
 
-		ThemeSettingsDialog dlg(themeDir, (QWidget *)obs_frontend_get_main_window());
+		const QJsonObject saved = s.themeSettingsByTheme.value(id).toObject();
+		ThemeSettingsDialog dlg(themeDir, saved, (QWidget *)obs_frontend_get_main_window());
 		if (!dlg.isValid()) {
 			updateThemeSettingsBtn();
 			return;
 		}
 
 		if (dlg.exec() == QDialog::Accepted) {
-			apply_to_browser_source(s);
+			s.themeSettingsByTheme.insert(id, dlg.settingsRoot());
 		}
 	});
 
@@ -647,7 +632,6 @@ void create_weather_dock()
 		citySearchPtr->setEnabled(false);
 
 		if (ws_auto_location_enabled()) {
-			ws_set_auto_location_enabled(false);
 			if (autoLocatePtr)
 				autoLocatePtr->setChecked(false);
 			if (detectNowPtr)
@@ -674,8 +658,8 @@ void create_weather_dock()
 
 			const std::string ua = std::string("live-weather/") + PLUGIN_VERSION_STR;
 			const std::string esc = curl_escape_str(h, qStr);
-			std::string url =
-				"https://nominatim.openstreetmap.org/search?q=" + esc + "&format=json&limit=1";
+			std::string url = "https://geocoding-api.open-meteo.com/v1/search?name=" + esc +
+					  "&count=1&language=en&format=json";
 
 			curl_easy_setopt(h, CURLOPT_URL, url.c_str());
 			curl_easy_setopt(h, CURLOPT_FOLLOWLOCATION, 1L);
@@ -708,16 +692,24 @@ void create_weather_dock()
 
 					const QJsonDocument doc =
 						QJsonDocument::fromJson(QByteArray::fromStdString(bufCopy));
-					if (!doc.isArray() || doc.array().isEmpty() || !doc.array().at(0).isObject()) {
+					if (!doc.isObject() || !doc.object().value("results").isArray() ||
+					    doc.object().value("results").toArray().isEmpty() ||
+					    !doc.object().value("results").toArray().at(0).isObject()) {
 						if (cityStatusPtr)
 							cityStatusPtr->setText("No results found.");
 						return;
 					}
 
-					const QJsonObject obj = doc.array().at(0).toObject();
-					const QString latStr = obj.value("lat").toString();
-					const QString lonStr = obj.value("lon").toString();
-					const QString disp = obj.value("display_name").toString();
+					const QJsonObject obj = doc.object().value("results").toArray().at(0).toObject();
+					const QString latStr = QString::number(obj.value("latitude").toDouble(), 'f', 6);
+					const QString lonStr = QString::number(obj.value("longitude").toDouble(), 'f', 6);
+					QString disp = obj.value("name").toString();
+					const QString admin = obj.value("admin1").toString();
+					const QString country = obj.value("country").toString();
+					if (!admin.isEmpty() && admin.compare(disp, Qt::CaseInsensitive) != 0)
+						disp += ", " + admin;
+					if (!country.isEmpty())
+						disp += ", " + country;
 
 					if (latStr.isEmpty() || lonStr.isEmpty()) {
 						if (cityStatusPtr)
@@ -726,8 +718,7 @@ void create_weather_dock()
 					}
 
 					if (cityStatusPtr)
-						cityStatusPtr->setText(
-							QString("Found: %1\nlat=%2, lon=%3").arg(disp, latStr, lonStr));
+						cityStatusPtr->setText(QString("Found: %1").arg(disp));
 
 					if (latEditPtr)
 						latEditPtr->setText(latStr);
@@ -736,7 +727,8 @@ void create_weather_dock()
 
 					s.lat = latStr;
 					s.lon = lonStr;
-					ws_save(s);
+					s.city = disp;
+					s.locationMode = "city";
 				});
 		}).detach();
 	};
@@ -762,27 +754,23 @@ void create_weather_dock()
 		autoLocate, &QCheckBox::toggled, page,
 		[page, &s, autoLocate, detectNow, cityEdit, citySearch, cityStatus, latEdit, lonEdit, setLatLonDisabled,
 		 setCitySearchDisabled](bool on) {
-			ws_set_auto_location_enabled(on);
 			setLatLonDisabled(on);
 			setCitySearchDisabled(on);
 			detectNow->setEnabled(!on);
 
 			if (on) {
-				ws_save(s);
-				write_theme_config_json(s);
-
 				if (cityStatus)
 					cityStatus->setText("Auto-detect: detecting…");
 
-				std::thread([page, &s, cityStatus, latEdit, lonEdit, cityEdit, citySearch] {
+				std::thread([page, &s, cityStatus, latEdit, lonEdit, cityEdit, citySearch, autoLocate] {
 					QString la, lo, label;
 					const bool ok = ws_auto_locate_now(la, lo, &label);
 
 					QTimer::singleShot(
 						0, page,
 						[page, &s, ok, la, lo, label, cityStatus, latEdit, lonEdit, cityEdit,
-						 citySearch] {
-							if (!ws_auto_location_enabled())
+						 citySearch, autoLocate] {
+							if (!autoLocate || !autoLocate->isChecked())
 								return;
 
 							auto &c = ctx();
@@ -801,17 +789,12 @@ void create_weather_dock()
 									cityEdit->setText(label);
 								}
 								if (cityStatus)
-									cityStatus->setText(
-										QString("Auto-detect: %1\nlat=%2, lon=%3")
-											.arg(label, la, lo));
+									cityStatus->setText(QString("Auto-detect: %1").arg(label));
 
-								// Persist + rewrite config.json again with the fresh coords.
 								s.locationMode = "coords";
 								s.city = label;
 								s.lat = la;
 								s.lon = lo;
-								ws_save(s);
-								write_theme_config_json(s);
 							} else {
 								if (cityStatus)
 									cityStatus->setText("Auto-detect failed.");
@@ -824,16 +807,14 @@ void create_weather_dock()
 					cityStatus->clear();
 			}
 
-			// Start/stop the auto-location loop based on interval (-5 sec) and run only when enabled.
-			weather_update_autoloc_timer();
 		});
 
-	QObject::connect(detectNow, &QPushButton::clicked, page, [page, detectNow, latEdit, lonEdit] {
+	QObject::connect(detectNow, &QPushButton::clicked, page, [page, detectNow, latEdit, lonEdit, &s] {
 		detectNow->setEnabled(false);
-		std::thread([page, detectNow, latEdit, lonEdit] {
+		std::thread([page, detectNow, latEdit, lonEdit, &s] {
 			QString la, lo, label;
 			const bool ok = ws_auto_locate_now(la, lo, &label);
-			QTimer::singleShot(0, page, [detectNow, latEdit, lonEdit, ok, la, lo] {
+			QTimer::singleShot(0, page, [detectNow, latEdit, lonEdit, ok, la, lo, label, &s] {
 				if (ok) {
 					auto &c = ctx();
 					c.uiUpdating = true;
@@ -846,6 +827,11 @@ void create_weather_dock()
 						lonEdit->setText(lo);
 					}
 					c.uiUpdating = false;
+					s.locationMode = "coords";
+					s.lat = la;
+					s.lon = lo;
+					if (!label.isEmpty())
+						s.city = label;
 				}
 				detectNow->setEnabled(true);
 			});
@@ -865,9 +851,24 @@ void create_weather_dock()
 			weather_update_autoloc_timer();
 	});
 
-	QObject::connect(btnSaveApply, &QPushButton::clicked, page, [&s] {
-		// Single action: persist + apply (per UX request)
-		save_and_apply(s);
+	QObject::connect(btnSaveApply, &QPushButton::clicked, page, [&s, page, autoLocate] {
+		if (s.browserSourceName.isEmpty()) {
+			QMessageBox::warning(page, "Select a Browser Source",
+					     "Choose the Browser Source that should display Live Weather.");
+			return;
+		}
+		if (s.themeId.isEmpty() || s.lat.trimmed().isEmpty() || s.lon.trimmed().isEmpty()) {
+			QMessageBox::warning(page, "Incomplete weather setup",
+					     "Choose a valid theme and search for a city (or detect the current location) first.");
+			return;
+		}
+		if (!save_and_apply(s)) {
+			QMessageBox::critical(page, "Could not apply Live Weather",
+					      "The source or theme could not be updated. Check the OBS log for details.");
+			return;
+		}
+		ws_set_auto_location_enabled(autoLocate->isChecked());
+		weather_update_autoloc_timer();
 	});
 
 	QObject::connect(kofiBtn, &QPushButton::clicked, page,

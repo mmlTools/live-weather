@@ -174,10 +174,9 @@ static bool seed_into_root(const fs::path &root, const char *tag)
 		return false;
 
 	std::error_code ec;
-	fs::create_directories(root / "themes" / "default", ec);
 	fs::create_directories(root / "locale", ec);
 
-	bool any_theme = seed_default_theme(root / "themes" / "default");
+	bool any_theme = false; // themes ship only as ZIP packages; never seed folders
 	bool any_locale = seed_locales(root / "locale");
 
 	if (any_theme || any_locale) {

@@ -4,7 +4,7 @@
 #include "weather_state.hpp"
 #include "weather_config.hpp" // <-- add this
 #include "weather_dock.hpp"
-#include "weather_apply.hpp"    // save_and_apply(..), weather_tick(..)
+#include "weather_apply.hpp"
 #include "weather_location.hpp" // ws_auto_location_enabled()
 #include "seed_defaults.hpp"
 #include "weather_themes.hpp"
@@ -24,29 +24,11 @@ static QTimer *g_autoLocTimer = nullptr;
 
 static void update_auto_location_timer()
 {
-	auto &s = ctx().settings;
-	const bool enabled = ws_auto_location_enabled();
-
-	if (!enabled) {
-		if (g_autoLocTimer) {
-			g_autoLocTimer->stop();
-		}
-		return;
-	}
-
-	if (!g_autoLocTimer) {
-		g_autoLocTimer = new QTimer(nullptr);
-		QObject::connect(g_autoLocTimer, &QTimer::timeout, [] { weather_tick(ctx().settings); });
-	}
-
-	// Reuse the existing update interval as the auto-location refresh cadence,
-	// but tick a little earlier than the theme's weather pull (interval - 5s)
-	// so config.json is written before script.js starts its fetch.
-	// Minimum 5s to avoid a busy loop.
-	const int sec = std::clamp(s.intervalSec - 5, 5, 3600);
-	const int ms = sec * 1000;
-	g_autoLocTimer->stop();
-	g_autoLocTimer->start(ms);
+	// Save & Apply is the only configuration write path. Auto-location runs
+	// from the dock and stages its result in memory, so no background timer may
+	// rewrite config.json behind the user's back.
+	if (g_autoLocTimer)
+		g_autoLocTimer->stop();
 }
 
 extern "C" void weather_rearm_timer_after_settings_change()
@@ -82,26 +64,7 @@ bool obs_module_load(void)
 	// UI: Dock (all settings live inside the dock)
 	create_weather_dock();
 
-	// OBS loads modules before the frontend is fully initialized (sources, scenes, etc.).
-	// Defer initial apply until OBS reports finished loading.
-	static bool appliedOnce = false;
-	obs_frontend_add_event_callback(
-		[](obs_frontend_event ev, void *) {
-			if (ev != OBS_FRONTEND_EVENT_FINISHED_LOADING)
-				return;
-			if (appliedOnce)
-				return;
-			appliedOnce = true;
-
-			// Give OBS a tick to finish constructing sources on some platforms.
-			QTimer::singleShot(250, [] {
-				save_and_apply(ctx().settings);
-				update_auto_location_timer();
-			});
-		},
-		nullptr);
-
-	// Start auto-location timer only if the user enabled it.
+	// Applying is always explicit; the compatibility timer remains disabled.
 	update_auto_location_timer();
 
 	return true;

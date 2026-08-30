@@ -3,6 +3,8 @@
 #include <util/config-file.h>
 #include <QRegularExpression>
 #include <QStringList>
+#include <QJsonDocument>
+#include <QJsonObject>
 
 static QString extractThemeIdFromOverlayUrl(const QString &overlayUrl)
 {
@@ -27,6 +29,12 @@ void ws_load(WeatherSettings &s)
 	s.lang = qstr(config_get_string(cfg, CFG_SECTION, "lang"));
 	s.browserSourceName = qstr(config_get_string(cfg, CFG_SECTION, "browser_source_name"));
 	s.intervalSec = (int)config_get_int(cfg, CFG_SECTION, "interval_sec");
+	{
+		const QByteArray json = qstr(config_get_string(cfg, CFG_SECTION, "theme_settings_json")).toUtf8();
+		const QJsonDocument doc = QJsonDocument::fromJson(json);
+		if (doc.isObject())
+			s.themeSettingsByTheme = doc.object();
+	}
 
 	// NEW: user-defined themes folder
 	s.resourcesPath = qstr(config_get_string(cfg, CFG_SECTION, "resources_path"));
@@ -63,8 +71,6 @@ void ws_load(WeatherSettings &s)
 		s.lang = "en";
 	if (s.intervalSec < 60)
 		s.intervalSec = 300;
-	if (s.browserSourceName.isEmpty())
-		s.browserSourceName = "Weather Overlay";
 }
 
 void ws_save(const WeatherSettings &s)
@@ -81,6 +87,8 @@ void ws_save(const WeatherSettings &s)
 	config_set_string(cfg, CFG_SECTION, "lang", s.lang.toUtf8().constData());
 	config_set_string(cfg, CFG_SECTION, "browser_source_name", s.browserSourceName.toUtf8().constData());
 	config_set_int(cfg, CFG_SECTION, "interval_sec", s.intervalSec);
+	config_set_string(cfg, CFG_SECTION, "theme_settings_json",
+			  QJsonDocument(s.themeSettingsByTheme).toJson(QJsonDocument::Compact).constData());
 
 	config_set_string(cfg, CFG_SECTION, "resources_path", s.resourcesPath.toUtf8().constData());
 

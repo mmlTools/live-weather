@@ -1,7 +1,68 @@
-<!-- meta: {"title":"Weather data","subtitle":"Provider behavior, units, limits, attribution, and custom-provider guidance.","pills":["Open-Meteo","WMO codes","Terms"]} -->
-<p class="lead">The bundled theme requests current model conditions directly from Open-Meteo’s forecast API. No account or API key is required for the public endpoint.</p>
-<h2>Requested fields</h2><ul><li>Temperature at 2 metres</li><li>Relative humidity at 2 metres</li><li>Apparent temperature</li><li>Day/night indicator</li><li>WMO weather code</li><li>Wind speed at 10 metres</li></ul>
-<h2>Units</h2><table><thead><tr><th>Dock choice</th><th>Temperature</th><th>Wind</th></tr></thead><tbody><tr><td>Metric</td><td>°C</td><td>m/s</td></tr><tr><td>Imperial</td><td>°F</td><td>mph</td></tr><tr><td>Standard</td><td>K (converted by theme)</td><td>m/s</td></tr></tbody></table>
-<h2>Licensing and limits</h2><div class="warn">Open-Meteo’s public free endpoint is documented for non-commercial use, is rate-limited, requires CC BY 4.0 attribution, and has no uptime guarantee. Check the <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener">current terms</a> before production or commercial use.</div>
-<p>Commercial users can use an appropriate Open-Meteo subscription or build a custom theme for another provider. The native plugin’s schema is provider-light: themes receive coordinates, units, language, and interval and own the actual request.</p>
-<h2>Attribution</h2><p>Keep the Open-Meteo credit in documentation or another reasonable location associated with your use. Theme authors who redistribute provider data should also review the underlying data-source attribution requirements.</p>
+<!-- meta: {"title":"Weather data","subtitle":"Exact Open-Meteo request, response, units, and WMO-code contract for theme authors.","pills":["Open-Meteo","Current API","WMO codes"]} -->
+<p class="lead">The bundled theme requests current model conditions directly from the Open-Meteo Forecast API. No account or API key is required for the public non-commercial endpoint. Theme authors can reuse this contract or make their own provider request.</p>
+
+<h2>Bundled request</h2>
+<pre><code>GET https://api.open-meteo.com/v1/forecast
+  ?latitude={config.lat}
+  &amp;longitude={config.lon}
+  &amp;current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,
+           precipitation,rain,showers,snowfall,weather_code,cloud_cover,
+           pressure_msl,surface_pressure,wind_speed_10m,wind_direction_10m,
+           wind_gusts_10m
+  &amp;forecast_days=1
+  &amp;timezone=auto
+  &amp;temperature_unit=celsius|fahrenheit
+  &amp;wind_speed_unit=ms|mph</code></pre>
+<table><thead><tr><th>Query parameter</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>latitude</code>, <code>longitude</code></td><td>WGS84 coordinates resolved internally by city search or auto-location.</td></tr>
+<tr><td><code>current</code></td><td>Comma-separated variables returned in the <code>current</code> object.</td></tr>
+<tr><td><code>forecast_days=1</code></td><td>Limits unused forecast payload while retaining current conditions.</td></tr>
+<tr><td><code>timezone=auto</code></td><td>Returns the location’s IANA timezone and local timestamps.</td></tr>
+<tr><td><code>temperature_unit</code></td><td><code>celsius</code> for Metric/Standard; <code>fahrenheit</code> for Imperial. Standard is converted to Kelvin in the theme.</td></tr>
+<tr><td><code>wind_speed_unit</code></td><td><code>ms</code> for Metric/Standard; <code>mph</code> for Imperial.</td></tr>
+</tbody></table>
+
+<h2>Top-level response</h2>
+<table><thead><tr><th>Property</th><th>Type</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>latitude</code>, <code>longitude</code></td><td>number</td><td>Grid location used by the selected weather model; it can differ slightly from the requested coordinates.</td></tr>
+<tr><td><code>generationtime_ms</code></td><td>number</td><td>Server time used to generate the response.</td></tr>
+<tr><td><code>utc_offset_seconds</code></td><td>integer</td><td>Offset applied to timestamps for the selected timezone.</td></tr>
+<tr><td><code>timezone</code>, <code>timezone_abbreviation</code></td><td>string</td><td>IANA timezone and its current abbreviation.</td></tr>
+<tr><td><code>elevation</code></td><td>number</td><td>Grid-cell elevation in metres.</td></tr>
+<tr><td><code>current_units</code></td><td>object</td><td>Unit string for every returned current field. Prefer these values over hard-coded labels in reusable themes.</td></tr>
+<tr><td><code>current</code></td><td>object</td><td>Current-condition values described below.</td></tr>
+</tbody></table>
+
+<h2><code>current</code> fields</h2>
+<table><thead><tr><th>Field</th><th>Typical unit</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>time</code></td><td>ISO 8601</td><td>Local timestamp for the current model time step.</td></tr>
+<tr><td><code>interval</code></td><td>seconds</td><td>Duration represented by the current time step.</td></tr>
+<tr><td><code>temperature_2m</code></td><td>°C or °F</td><td>Air temperature two metres above ground.</td></tr>
+<tr><td><code>relative_humidity_2m</code></td><td>%</td><td>Relative humidity two metres above ground.</td></tr>
+<tr><td><code>apparent_temperature</code></td><td>°C or °F</td><td>Perceived temperature combining temperature, humidity, wind, and radiation.</td></tr>
+<tr><td><code>is_day</code></td><td>0 or 1</td><td><code>1</code> during daylight, otherwise <code>0</code>.</td></tr>
+<tr><td><code>precipitation</code></td><td>mm</td><td>Total rain, showers, and snowfall water equivalent for the interval.</td></tr>
+<tr><td><code>rain</code>, <code>showers</code></td><td>mm</td><td>Large-scale rain and convective showers.</td></tr>
+<tr><td><code>snowfall</code></td><td>cm</td><td>Snowfall depth for the interval.</td></tr>
+<tr><td><code>weather_code</code></td><td>WMO code</td><td>Numeric weather interpretation code.</td></tr>
+<tr><td><code>cloud_cover</code></td><td>%</td><td>Total cloud-covered fraction.</td></tr>
+<tr><td><code>pressure_msl</code></td><td>hPa</td><td>Atmospheric pressure reduced to mean sea level.</td></tr>
+<tr><td><code>surface_pressure</code></td><td>hPa</td><td>Atmospheric pressure at the surface elevation.</td></tr>
+<tr><td><code>wind_speed_10m</code></td><td>m/s or mph</td><td>Wind speed ten metres above ground.</td></tr>
+<tr><td><code>wind_direction_10m</code></td><td>degrees</td><td>Wind direction in degrees.</td></tr>
+<tr><td><code>wind_gusts_10m</code></td><td>m/s or mph</td><td>Maximum short-duration wind gust at ten metres.</td></tr>
+</tbody></table>
+
+<h2>WMO weather codes</h2>
+<table><thead><tr><th>Code</th><th>Interpretation</th></tr></thead><tbody>
+<tr><td>0</td><td>Clear sky</td></tr><tr><td>1, 2, 3</td><td>Mainly clear, partly cloudy, overcast</td></tr>
+<tr><td>45, 48</td><td>Fog, depositing rime fog</td></tr><tr><td>51, 53, 55</td><td>Light, moderate, dense drizzle</td></tr>
+<tr><td>56, 57</td><td>Light, dense freezing drizzle</td></tr><tr><td>61, 63, 65</td><td>Slight, moderate, heavy rain</td></tr>
+<tr><td>66, 67</td><td>Light, heavy freezing rain</td></tr><tr><td>71, 73, 75</td><td>Slight, moderate, heavy snowfall</td></tr>
+<tr><td>77</td><td>Snow grains</td></tr><tr><td>80, 81, 82</td><td>Slight, moderate, violent rain showers</td></tr>
+<tr><td>85, 86</td><td>Slight, heavy snow showers</td></tr><tr><td>95, 96, 99</td><td>Thunderstorm; thunderstorm with slight or heavy hail</td></tr>
+</tbody></table>
+
+<h2>Error handling</h2><p>Open-Meteo returns HTTP 400 with JSON such as <code>{"error":true,"reason":"…"}</code> for invalid parameters. Themes should check both HTTP status and the <code>error</code> property. The bundled theme writes those details to the Browser Source console and shows a short on-overlay failure message.</p>
+<h2>Official references</h2><ul><li><a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener">Forecast API documentation and variable definitions</a></li><li><a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noopener">Geocoding API request and response fields</a></li><li><a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener">Usage terms, attribution, and service limits</a></li></ul>
+<div class="warn">Open-Meteo’s public free endpoint is documented for non-commercial use, is rate-limited, requires attribution, and has no uptime guarantee. Review the current terms before production or commercial use.</div>

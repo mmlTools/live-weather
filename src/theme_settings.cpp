@@ -177,7 +177,7 @@ QJsonObject theme_settings_effective_values(const QJsonObject &root)
 
 // --------------------------- ThemeSettingsDialog -----------------------------
 
-ThemeSettingsDialog::ThemeSettingsDialog(const QString &themeDirAbs, QWidget *parent)
+ThemeSettingsDialog::ThemeSettingsDialog(const QString &themeDirAbs, const QJsonObject &savedValues, QWidget *parent)
 	: QDialog(parent),
 	  m_themeDirAbs(themeDirAbs)
 {
@@ -187,6 +187,18 @@ ThemeSettingsDialog::ThemeSettingsDialog(const QString &themeDirAbs, QWidget *pa
 
 	m_path = theme_settings_path(m_themeDirAbs);
 	m_valid = load();
+	if (m_valid && !savedValues.isEmpty()) {
+		// The archive supplies the schema; only saved value fields are overlaid.
+		for (auto it = savedValues.begin(); it != savedValues.end(); ++it) {
+			if (!it.value().isObject() || !m_root.value(it.key()).isObject())
+				continue;
+			QJsonObject field = m_root.value(it.key()).toObject();
+			const QJsonObject savedField = it.value().toObject();
+			if (savedField.contains("value"))
+				field.insert("value", savedField.value("value"));
+			m_root.insert(it.key(), field);
+		}
+	}
 	buildUi();
 	if (m_valid)
 		syncUiFromJson();
@@ -663,13 +675,7 @@ void ThemeSettingsDialog::onResetAll()
 void ThemeSettingsDialog::onAccepted()
 {
 	syncJsonFromUi();
-
-	QString err;
-	if (!theme_settings_save(m_path, m_root, &err)) {
-		QMessageBox::warning(this, "Save failed",
-				     QString("Could not write theme-settings.json.\n\n%1\n\n%2").arg(m_path).arg(err));
-		return;
-	}
-
+	// Stage values in memory. Save & Apply persists them together with all other
+	// dock changes; the ZIP and extracted schema are never modified here.
 	accept();
 }

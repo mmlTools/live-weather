@@ -23,6 +23,11 @@ add_library(${CMAKE_PROJECT_NAME} MODULE)
 find_package(libobs REQUIRED)
 target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE OBS::libobs)
 
+# Theme packages are ZIP archives.  The extractor supports stored and deflated
+# entries and uses zlib for the latter.
+find_package(ZLIB REQUIRED)
+target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE ZLIB::ZLIB)
+
 if(WIN32)
   # C++/WinRT geolocation APIs used by win_location.cpp.
   target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE windowsapp)

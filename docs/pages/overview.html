@@ -1,13 +1,13 @@
 <!-- meta: {"title":"Live Weather for OBS","subtitle":"Keyless, themeable weather overlays controlled from a native OBS dock.","pills":["OBS Studio","Open-Meteo","Local themes"]} -->
-<p class="lead">Live Weather connects a Browser Source to a local HTML theme, writes the selected location and display options to that theme, and keeps the workflow inside OBS Studio.</p>
+<p class="lead">Live Weather connects an explicitly selected Browser Source to a ZIP-packaged local HTML theme and keeps the workflow inside OBS Studio.</p>
 <div class="card-grid">
   <div class="card"><h3>No API-key setup</h3><p>The bundled theme uses Open-Meteo. Users can start without creating an account or copying credentials.</p></div>
   <div class="card"><h3>Native OBS workflow</h3><p>Select a Browser Source, theme, location, units, and update interval from one dock.</p></div>
-  <div class="card"><h3>Portable local themes</h3><p>Themes are standard HTML, CSS, and JavaScript loaded through Browser Source local-file mode.</p></div>
+	<div class="card"><h3>Portable ZIP themes</h3><p>Each theme is one immutable ZIP containing standard HTML, CSS, and JavaScript. The plugin extracts it to a writable per-user runtime cache.</p></div>
   <div class="card"><h3>Visual theme creator</h3><p>Design, preview, and export a valid theme from the <a href="#theme-builder">free theme creator</a>.</p></div>
 </div>
 <h2>How it works</h2>
-<ol class="step-list"><li>The plugin saves dock choices to the current OBS profile.</li><li>It writes a compact <code>config.json</code> beside the selected theme.</li><li>It points the chosen Browser Source at the theme’s <code>index.html</code> and refreshes it.</li><li>The theme reads the config and requests current conditions from Open-Meteo.</li></ol>
+<ol class="step-list"><li>You stage choices in the dock and select <strong>Save &amp; Apply</strong>.</li><li>The plugin persists them to the current OBS profile and writes compact <code>config.json</code> in the extracted runtime theme.</li><li>It renames and points the chosen Browser Source at <code>index.html</code>, then refreshes it.</li><li>The theme reads the config and requests current conditions from Open-Meteo.</li></ol>
 <div class="note"><strong>Architecture note:</strong> the native plugin does not proxy or cache weather. Each active weather Browser Source performs its own provider request.</div>
 <h2>Requirements</h2>
-<ul><li>OBS Studio with Browser Source support.</li><li>An internet connection for live weather and city search.</li><li>A Browser Source created in the scene collection.</li><li>A writable theme folder so the plugin can update <code>config.json</code>.</li></ul>
+<ul><li>OBS Studio with Browser Source support.</li><li>An internet connection for live weather and city search.</li><li>A Browser Source created in the scene collection.</li><li>A writable per-user plugin configuration directory for extracted runtime themes.</li></ul>

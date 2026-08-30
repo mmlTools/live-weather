@@ -39,10 +39,12 @@ QJsonObject theme_settings_effective_values(const QJsonObject &root);
 class ThemeSettingsDialog final : public QDialog {
 	Q_OBJECT
 public:
-	explicit ThemeSettingsDialog(const QString &themeDirAbs, QWidget *parent = nullptr);
+	explicit ThemeSettingsDialog(const QString &themeDirAbs, const QJsonObject &savedValues = {},
+				     QWidget *parent = nullptr);
 
 	// Returns true if a settings file exists and was loaded.
 	bool isValid() const { return m_valid; }
+	QJsonObject settingsRoot() const { return m_root; }
 
 private slots:
 	void onResetAll();
