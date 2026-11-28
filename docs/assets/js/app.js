@@ -14,13 +14,13 @@
   function extractMeta(source){const match=source.match(/<!--\s*meta\s*:?\s*({[\s\S]*?})\s*-->/i);if(!match)return{title:'Live Weather',subtitle:'',pills:[]};try{return JSON.parse(match[1])}catch{return{title:'Live Weather',subtitle:'',pills:[]}}}
   function renderPills(items=[]){pills.replaceChildren(...items.map(item=>{const node=document.createElement('span');node.className='pill';node.textContent=item;return node}))}
   function makeId(text,index){return text.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||`section-${index}`}
-  function buildToc(){const headings=[...content.querySelectorAll(':scope>h2,:scope>h3')];pageToc.replaceChildren(...headings.map((heading,index)=>{heading.id=heading.id||makeId(heading.textContent,index);const link=document.createElement('a');link.href=`#${slug()}/${heading.id}`;link.dataset.level=heading.tagName.slice(1);link.textContent=heading.textContent;link.addEventListener('click',event=>{event.preventDefault();heading.scrollIntoView({behavior:'smooth',block:'start'})});return link}))}
+  function buildToc(){const headings=[...content.querySelectorAll(':scope>h2,:scope>h3')];pageToc?.replaceChildren(...headings.map((heading,index)=>{heading.id=heading.id||makeId(heading.textContent,index);const link=document.createElement('a');link.href=`#${slug()}/${heading.id}`;link.dataset.level=heading.tagName.slice(1);link.textContent=heading.textContent;link.addEventListener('click',event=>{event.preventDefault();heading.scrollIntoView({behavior:'smooth',block:'start'})});return link}))}
   function addCopyButtons(){content.querySelectorAll('pre').forEach(pre=>{const button=document.createElement('button');button.type='button';button.className='copy-btn';button.textContent='Copy';button.addEventListener('click',async()=>{try{await navigator.clipboard.writeText((pre.querySelector('code')||pre).innerText.trimEnd());button.textContent='Copied'}catch{button.textContent='Unable to copy'}setTimeout(()=>{button.textContent='Copy'},1200)});pre.appendChild(button)})}
 
   async function loadPage(route){
     const current=ROUTES[route]?route:'overview';
     document.querySelectorAll('.nav__link').forEach(link=>{const active=link.dataset.nav===current;link.classList.toggle('is-active',active);active?link.setAttribute('aria-current','page'):link.removeAttribute('aria-current')});
-    title.textContent='Loading…';subtitle.textContent='';content.innerHTML='<p>Loading documentation…</p>';pageToc.replaceChildren();
+    title.textContent='Loading…';subtitle.textContent='';content.innerHTML='<p>Loading documentation…</p>';pageToc?.replaceChildren();
     try{
       const response=await fetch(`pages/${ROUTES[current]}`,{cache:'no-store'});if(!response.ok)throw new Error(`HTTP ${response.status}`);
       const source=await response.text(),meta=extractMeta(source);title.textContent=meta.title||'Live Weather';subtitle.textContent=meta.subtitle||'';
