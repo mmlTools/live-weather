@@ -29,7 +29,7 @@ The plugin renames the source to `Live Weather Source` (or the next numbered nam
 
 ## Documentation
 
-Read the published [Live Weather documentation](https://live-weather.streamrsc.com/) or open [`docs/index.html`](docs/index.html) through a local web server. The wiki includes:
+Read the published [Live Weather documentation](https://live-weather.streamwid.com/) or open [`docs/index.html`](docs/index.html) through a local web server. The wiki includes:
 
 - Installation and a two-minute quickstart
 - An exact dock and configuration reference
@@ -83,7 +83,9 @@ Open-Meteo’s public free API is documented for non-commercial use, with usage 
 
 City search uses Open-Meteo Geocoding. Auto-location may use Windows Location or third-party IP-geolocation services.
 
-Product page: <https://streamrsc.com/live-weather-forecast-plugin-for-obs-studio>
+Product page: <https://streamwid.com/live-weather-free-weather-forecast-plugin-for-obs-studio>
+
+Follow along on [YouTube](https://www.youtube.com/@mmltechYT) and [X](https://x.com/mmltechYT), or support development with a [PayPal donation](https://www.paypal.com/donate/?hosted_button_id=ZKTLLYY9ADWYQ).
 
 ## Build
 
@@ -113,6 +115,6 @@ cmake --build --preset ubuntu-x86_64
 
 ## License
 
-GPL-2.0-or-later. Copyright © 2026 Maxim Marco / StreamRSC.
+GPL-2.0-or-later. Copyright © 2026 Maxim Marco / StreamWID.
 
 Weather data and community theme assets retain their respective licenses.

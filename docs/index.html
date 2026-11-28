@@ -3,11 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
-  <title>Live Weather documentation</title>
-  <meta name="description" content="Installation, setup, theming, and troubleshooting for the Live Weather plugin for OBS Studio.">
+  <title>Live Weather Docs: OBS Weather Overlay Plugin Setup, Themes and Theme Creator</title>
+  <meta name="description" content="Installation, setup, theming, the visual theme creator and troubleshooting for the Live Weather plugin for OBS Studio.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://live-weather.streamwid.com/">
+  <meta name="theme-color" content="#fbf9f5">
+  <meta name="color-scheme" content="light">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="StreamWID">
+  <meta property="og:title" content="Live Weather Docs: OBS Weather Overlay Plugin Setup, Themes and Theme Creator">
+  <meta property="og:description" content="Installation, setup, theming, the visual theme creator and troubleshooting for the Live Weather plugin for OBS Studio.">
+  <meta property="og:url" content="https://live-weather.streamwid.com/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@mmltechYT">
+  <link rel="icon" href="assets/streamwid/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/streamwid/streamwid-mark.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="assets/css/site.css">
-  <!-- Google tag (gtag.js) -->
+  <link rel="stylesheet" href="assets/streamwid/streamwid-docs.css">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8021810602774098" crossorigin="anonymous"></script>
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-KF05VJ7QGS"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
@@ -16,61 +32,128 @@
     gtag('config', 'G-KF05VJ7QGS');
   </script>
 </head>
-<body>
+<body class="sw-docs" data-plugin="live-weather" data-sw-toc="own" data-sw-no-ads="theme-builder">
   <a class="skip-link" href="#docContent">Skip to content</a>
-  <header class="site-header">
-    <button class="icon-button mobile-only" id="sidebarToggle" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
-    <a class="wordmark" href="#overview" aria-label="Live Weather documentation home"><span class="wordmark__mark" aria-hidden="true">☁</span><span>Live Weather</span></a>
-    <span class="header-label">Documentation</span>
-    <nav class="header-actions" aria-label="Project links">
-		<a href="https://streamrsc.com/live-weather-forecast-plugin-for-obs-studio" target="_blank" rel="noopener">Download</a>
-      <a class="button button--primary" href="#quickstart">Get started</a>
-    </nav>
-  </header>
-  <div class="wiki-layout">
-    <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
-      <div class="search-wrap">
-        <label class="sr-only" for="navSearch">Search documentation</label>
-        <input id="navSearch" type="search" placeholder="Search documentation" autocomplete="off">
-        <span class="search-key" aria-hidden="true">/</span>
-      </div>
-      <nav class="nav" aria-label="Documentation pages">
-        <a class="nav__link" href="#overview" data-nav="overview">Overview</a>
-        <div class="nav__section">Getting started</div>
-        <a class="nav__link" href="#download-install" data-nav="download-install">Download and install</a>
-        <a class="nav__link" href="#quickstart" data-nav="quickstart">Quickstart</a>
-        <a class="nav__link" href="#dock-ui" data-nav="dock-ui">Dock reference</a>
-        <a class="nav__link" href="#location" data-nav="location">Location</a>
-        <div class="nav__section">Themes</div>
-        <a class="nav__link nav__link--featured" href="#theme-builder" data-nav="theme-builder">Theme creator <span>New</span></a>
-        <a class="nav__link" href="#themes" data-nav="themes">Theme format</a>
-        <a class="nav__link" href="#theme-settings" data-nav="theme-settings">Theme settings</a>
-        <a class="nav__link" href="#browser-source-targeting" data-nav="browser-source-targeting">Browser Source</a>
-        <div class="nav__section">Reference</div>
-        <a class="nav__link" href="#weather-data" data-nav="weather-data">Weather data</a>
-        <a class="nav__link" href="#config-files" data-nav="config-files">Configuration files</a>
-        <a class="nav__link" href="#performance" data-nav="performance">Performance</a>
-        <a class="nav__link" href="#troubleshooting" data-nav="troubleshooting">Troubleshooting</a>
-        <a class="nav__link" href="#faq" data-nav="faq">FAQ</a>
-        <a class="nav__link" href="#changelog" data-nav="changelog">Changelog</a>
-        <a class="nav__link" href="#credits" data-nav="credits">Credits</a>
+
+  <header class="sw-topbar">
+    <div class="sw-topbar__bar">
+      <button class="sw-menu-btn" id="sidebarToggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a class="sw-brand" href="https://streamwid.com/" aria-label="StreamWID home"><img src="assets/streamwid/streamwid-mark.png" alt="" width="32" height="32"><span>Streamwid <b>Labs</b></span></a>
+      <span class="sw-crumb" aria-hidden="true">/</span>
+      <a class="sw-product" href="#overview"><span class="sw-product__icon" style="background:#ffe0d2" aria-hidden="true">☁</span>Live Weather <small>Docs</small></a>
+      <nav class="sw-topnav" aria-label="StreamWID">
+        <a href="https://streamwid.com/browse">Resource Library</a>
+        <details class="sw-switcher">
+          <summary>Plugins</summary>
+          <div class="sw-switcher__menu">
+            <a href="https://vinciflow.streamwid.com/"><span style="--tone:#e7e6ff">✦</span><strong>VinciFlow</strong><small>Lower thirds and broadcast graphics, driven from an OBS dock, hotkeys or WebSocket.</small></a>
+            <a href="https://fly-score.streamwid.com/"><span style="--tone:#dff1be">⚑</span><strong>Fly Scoreboard</strong><small>Sports and esports scoreboards with teams, timers, hotkeys and HTML templates.</small></a>
+            <a href="https://live-weather.streamwid.com/" aria-current="page"><span style="--tone:#ffe0d2">☁</span><strong>Live Weather</strong><small>Keyless, themeable weather overlays controlled from a native OBS dock.</small></a>
+          </div>
+        </details>
+        <a href="https://streamwid.com/sponsor">Become a sponsor</a>
       </nav>
-      <div class="sidebar-meta"><a href="https://discord.gg/2yD6B2PTuQ" target="_blank" rel="noopener">Support</a><span>•</span><a href="https://ko-fi.com/mmltech" target="_blank" rel="noopener">Ko-fi</a></div>
-    </aside>
-    <main class="main" id="content">
-      <div class="article-header">
-        <div class="eyebrow">Live Weather wiki</div>
-        <h1 data-page-title>Loading…</h1>
-        <p data-page-subtitle></p>
-        <div class="pill-row" id="docPills" aria-label="Page topics"></div>
+      <a class="sw-btn sw-btn--primary" href="https://streamwid.com/live-weather-free-weather-forecast-plugin-for-obs-studio" target="_blank" rel="noopener">Download <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <div class="sw-layout">
+    <aside class="sw-sidebar" id="sidebar" aria-label="Documentation navigation">
+      <div class="sw-card">
+        <div class="sw-search">
+          <label class="sr-only" for="navSearch">Search documentation</label>
+          <input id="navSearch" type="search" placeholder="Search Live Weather docs" autocomplete="off">
+        </div>
+        <nav class="nav" aria-label="Documentation pages">
+          <a class="nav__link" href="#overview" data-nav="overview">Overview</a>
+          <div class="nav__section">Getting started</div>
+          <a class="nav__link" href="#download-install" data-nav="download-install">Download and install</a>
+          <a class="nav__link" href="#quickstart" data-nav="quickstart">Quickstart</a>
+          <a class="nav__link" href="#dock-ui" data-nav="dock-ui">Dock reference</a>
+          <a class="nav__link" href="#location" data-nav="location">Location</a>
+          <div class="nav__section">Themes</div>
+          <a class="nav__link nav__link--featured" href="#theme-builder" data-nav="theme-builder">Theme creator <span>New</span></a>
+          <a class="nav__link" href="#themes" data-nav="themes">Theme format</a>
+          <a class="nav__link" href="#theme-settings" data-nav="theme-settings">Theme settings</a>
+          <a class="nav__link" href="#browser-source-targeting" data-nav="browser-source-targeting">Browser Source</a>
+          <div class="nav__section">Reference</div>
+          <a class="nav__link" href="#weather-data" data-nav="weather-data">Weather data</a>
+          <a class="nav__link" href="#config-files" data-nav="config-files">Configuration files</a>
+          <a class="nav__link" href="#performance" data-nav="performance">Performance</a>
+          <a class="nav__link" href="#troubleshooting" data-nav="troubleshooting">Troubleshooting</a>
+          <a class="nav__link" href="#faq" data-nav="faq">FAQ</a>
+          <a class="nav__link" href="#changelog" data-nav="changelog">Changelog</a>
+          <a class="nav__link" href="#credits" data-nav="credits">Credits</a>
+        </nav>
       </div>
-      <article id="docContent" class="doc" aria-live="polite"></article>
-		<footer class="footer">Live Weather for OBS Studio · <a href="https://streamrsc.com/live-weather-forecast-plugin-for-obs-studio" target="_blank" rel="noopener">Product page</a> · <a href="https://live-weather.streamrsc.com/" target="_blank" rel="noopener">Documentation</a></footer>
+      <div class="sw-eco">
+        <p>StreamWID ecosystem</p>
+          <a href="https://vinciflow.streamwid.com/">VinciFlow docs <span aria-hidden="true">↗</span></a>
+          <a href="https://fly-score.streamwid.com/">Fly Scoreboard docs <span aria-hidden="true">↗</span></a>
+        <a href="https://streamwid.com/browse">Resource Library <span aria-hidden="true">↗</span></a>
+      </div>
+    </aside>
+    <div class="sw-backdrop" id="sidebarBackdrop" hidden></div>
+
+    <main class="sw-main" id="content">
+      <section class="sw-hero" aria-labelledby="pageTitle">
+        <p class="sw-hero__eyebrow">Live Weather documentation</p>
+        <h1 id="pageTitle" data-page-title>Loading…</h1>
+        <p data-page-subtitle></p>
+        <div class="pillRow pill-row" id="docPills" aria-label="Page topics"></div>
+      </section>
+
+      <article id="docContent" class="doc sw-doc" aria-live="polite"></article>
+
+      <aside class="sw-ad sw-ad--bottom" data-sw-ad="bottom" aria-label="Advertisement"></aside>
+
+      <section class="sw-more" aria-labelledby="moreTitle">
+        <h2 id="moreTitle">More from StreamWID</h2>
+        <div class="sw-more__grid">
+          <a href="https://vinciflow.streamwid.com/" style="--tone:#e7e6ff"><span aria-hidden="true">✦</span><strong>VinciFlow</strong><small>Lower thirds and broadcast graphics, driven from an OBS dock, hotkeys or WebSocket.</small></a>
+          <a href="https://fly-score.streamwid.com/" style="--tone:#dff1be"><span aria-hidden="true">⚑</span><strong>Fly Scoreboard</strong><small>Sports and esports scoreboards with teams, timers, hotkeys and HTML templates.</small></a>
+          <a href="https://streamwid.com/browse" style="--tone:#fff4ba"><span aria-hidden="true">↗</span><strong>Resource Library</strong><small>Free overlays, widgets and OBS plugins for your next stream.</small></a>
+        </div>
+      </section>
+
+      <footer class="sw-footer">
+        <div class="sw-footer__top">
+          <div>
+            <a class="sw-brand" href="https://streamwid.com/"><img src="assets/streamwid/streamwid-mark.png" alt="" width="32" height="32"><span>Streamwid <b>Labs</b></span></a>
+            <p>Live Weather is part of the StreamWID ecosystem of free tools for streamers and creators.</p>
+          </div>
+          <nav class="sw-social" aria-label="Follow StreamWID">
+            <a href="https://www.youtube.com/@mmltechYT" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.2 3.6-6.2 3.6Z"/></svg>YouTube</a>
+            <a href="https://x.com/mmltechYT" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.2 2.3h3.4l-7.4 8.4 8.7 11.5h-6.8l-5.3-7-6.1 7H1.3l7.9-9L.9 2.3h7l4.8 6.4 5.5-6.4Zm-1.2 17.9h1.9L7.1 4.2H5.1l11.9 16Z"/></svg>X</a>
+            <a href="https://www.paypal.com/donate/?hosted_button_id=ZKTLLYY9ADWYQ" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.1 21.4H3.5a.6.6 0 0 1-.6-.7L5.6 3.3c.1-.5.5-.8 1-.8h6.6c3.4 0 5.6 1.8 5 5.2-.7 4.2-3.5 6-7.4 6H8.7l-1 6.9a.9.9 0 0 1-.6.8Zm13.4-12.6c-.8 4.5-3.9 6.6-8.1 6.6h-1.2l-.9 5.7a.7.7 0 0 1-.7.6H7.2l.2-1.4h1.5l1-6.5h2.4c4.4 0 7.6-2 8.4-6.8l.1-.6c.3.6.4 1.6-.3 2.4Z"/></svg>Donate</a>
+          </nav>
+        </div>
+        <div class="sw-footer__links">
+          <a href="https://streamwid.com/live-weather-free-weather-forecast-plugin-for-obs-studio" target="_blank" rel="noopener">Live Weather on StreamWID</a>
+          <a href="https://github.com/mmltools/live-weather" target="_blank" rel="noopener">Source code</a>
+          <a href="https://streamwid.com/contact" target="_blank" rel="noopener">Support</a>
+          <a href="https://streamwid.com/privacy-policy" target="_blank" rel="noopener">Privacy</a>
+          <span>© 2026 Streamwid Labs</span>
+        </div>
+      </footer>
     </main>
-    <aside class="toc" aria-label="On this page"><div class="toc__title">On this page</div><nav id="pageToc"></nav></aside>
+
+    <aside class="sw-toc" aria-label="On this page">
+      <div class="sw-card">
+        <div class="sw-toc__title">On this page</div>
+        <nav id="pageToc"></nav>
+      </div>
+      <aside class="sw-ad sw-ad--side" data-sw-ad="side" aria-label="Advertisement"></aside>
+      <div class="sw-support">
+        <strong>Enjoying Live Weather?</strong>
+        <p>It is free and open source. A donation helps fund fixes, new features and hosting.</p>
+        <a class="sw-btn sw-btn--lime" href="https://www.paypal.com/donate/?hosted_button_id=ZKTLLYY9ADWYQ" target="_blank" rel="noopener">Donate with PayPal</a>
+      </div>
+    </aside>
   </div>
-  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
   <script src="assets/js/theme-builder.js" defer></script>
   <script src="assets/js/app.js" defer></script>
+  <script src="assets/streamwid/streamwid-docs.js" defer></script>
 </body>
 </html>
